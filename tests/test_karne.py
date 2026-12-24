@@ -2,7 +2,7 @@ import asyncio
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 from pathlib import Path
-from tarayici.__main__ import kayit_yeri, uygulama
+from tarayici.__main__ import kayit_yeri, tarama_bitti, uygulama
 from tarayici.karne import Karne, dilim_sec
 from tarayici.motor import ms
 from tarayici.sinyal import TF, net_oran
@@ -112,3 +112,17 @@ def test_kayit_yeri():
     assert kayit_yeri(r, var) == (Path("/data"), True)
     assert kayit_yeri({**r, "RAILWAY_VOLUME_MOUNT_PATH": "/disk"}, yok) == (Path("/disk"), True)
     assert kayit_yeri({}, yok) == (Path("state"), True)
+
+
+def test_tarama_hatasi_yazilir_ve_cikilir(caplog):
+    cikis = []
+    async def boz(): raise RuntimeError("deneme hatası")
+    async def f():
+        g = asyncio.create_task(boz())
+        await asyncio.wait([g])
+        tarama_bitti(g, cikis.append)
+        d = asyncio.create_task(asyncio.sleep(9)); d.cancel()
+        await asyncio.wait([d])
+        tarama_bitti(d, cikis.append)
+    asyncio.run(f())
+    assert cikis == [1] and "deneme hatası" in caplog.text

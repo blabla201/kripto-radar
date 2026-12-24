@@ -35,7 +35,7 @@ def uygulama(motor, tara=True):
 
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())
-        gorev.add_done_callback(lambda g: g.cancelled() or not g.exception() or os._exit(1))  # sunucu yeniden başlatsın
+        gorev.add_done_callback(tarama_bitti)
         yield
         gorev.cancel()
         await asyncio.gather(gorev, return_exceptions=True)
@@ -48,6 +48,13 @@ def uygulama(motor, tara=True):
     if tara:
         app.cleanup_ctx.append(tarama)
     return app
+
+
+def tarama_bitti(gorev, cik=os._exit):
+    """Tarama hatayla durursa nedeni yaz ve çık; sunucu programı yeniden başlatır."""
+    if not gorev.cancelled() and gorev.exception():
+        logging.critical("tarama durdu, program kapanıyor", exc_info=gorev.exception())
+        cik(1)
 
 
 def kayit_yeri(env, bagli_mi):
