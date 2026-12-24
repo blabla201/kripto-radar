@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Kripto Radar">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>Kripto Radar</title>
+<style>
+:root{--yesil:#4fae5a;--mavi:#5a9cf5;--sari:#d0a347;--kirmizi:#e8604f;--soluk:#a3a9b2;--cizgi:#26282c;--yuzey:#121315}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f3f5f8;font:16px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+button,input{font:inherit;color:inherit}
+.ust{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.soluk{color:var(--soluk);font-size:14px}
+.kotu{color:var(--kirmizi)}.iyi{color:var(--yesil)}
+.sekme{display:grid;grid-template-columns:repeat(3,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
+.sekme button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--soluk)}
+.sekme [aria-pressed=true]{background:#2c2f34;color:#fff}
+.suz{display:flex;gap:8px;overflow-x:auto;margin:10px -16px;padding:0 16px;scrollbar-width:none}
+.suz button{flex:none;border:1px solid var(--cizgi);background:none;border-radius:22px;min-height:44px;padding:0 14px;font-size:15px;color:var(--soluk)}
+.suz [aria-pressed=true]{border-color:#dfe3e8;color:#fff}
+input[type=search]{width:100%;min-height:44px;border:1px solid var(--cizgi);background:var(--yuzey);border-radius:12px;padding:0 14px;-webkit-appearance:none}
+article{border-top:1px solid var(--cizgi)}
+.kart{display:block;width:100%;text-align:left;border:0;background:none;padding:18px 0 16px}
+.satir{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coin{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.etiket{flex:none;font-size:14px;font-weight:600;border-radius:14px;padding:4px 12px}
+.guclu,.kirilim{color:#62c46d;background:#0b2210}.takip{color:#6aa8fa;background:#081a33}.uygun_degil{color:#f0705f;background:#2b0f0c}
+.cubuk{flex:1;height:10px;border-radius:5px;background:#2a2b2e;overflow:hidden}.cubuk i{display:block;height:100%;border-radius:5px}
+.puan{font-size:22px;font-weight:700}
+.sev{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px;background:var(--yuzey);border-radius:12px;padding:12px}
+.sev span{display:block;font-size:13px;color:var(--soluk)}
+.sev b{font-size:18px;margin-right:6px}.sev small{font-size:14px;white-space:nowrap}
+.uyari{margin-top:8px;font-size:14px;color:#d9b768}
+.detay{padding:0 0 18px;font-size:15px}
+.detay svg{width:100%;height:150px;display:block;margin:4px 0 12px}
+.detay p{margin:8px 0}
+.dok{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--cizgi)}
+#liste{margin-top:14px}.bos{padding:36px 0;text-align:center;color:var(--soluk)}
+details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font-size:14px}summary{min-height:28px;color:#dfe3e8}
+:focus-visible{outline:2px solid var(--mavi);outline-offset:2px}
+</style>
+</head>
+<body><main>
+<div class="ust"><h1>Kripto Radar</h1><span id="canli" class="soluk" role="status">Bağlanıyor</span></div>
+<div id="ozet" class="soluk"></div>
+<div class="sekme" id="profil"></div>
+<div id="aciklama" class="soluk"></div>
+<div class="suz" id="durum"></div>
+<input type="search" id="ara" placeholder="Coin ara, ör. SOL" aria-label="Coin ara" autocapitalize="characters" autocomplete="off">
+<div id="liste"></div>
+<div id="alt" class="soluk"></div>
+<details><summary>Borsalar ve tarama kapsamı</summary><div id="kapsam"></div></details>
+<details><summary>Puan ve seviyeler ne anlama geliyor?</summary>
+<p>Puan, sayılan teknik koşulların toplamıdır. Kazanma ihtimali değildir: 90 puan "yüzde 90 kazanır" demek değildir.</p>
+<p><b>Alım:</b> yeşil "Güçlü aday"da kırılımın kapandığı fiyat. Diğerlerinde, hacimli bir kapanışla aşılması gereken seviye. <b>Stop:</b> planın bozulduğu fiyat. <b>Hedef 1 ve 2:</b> stopa olan mesafenin 2 ve 3 katı.</p>
+<p>Bu panel emir göndermez ve yatırım tavsiyesi değildir.</p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const PROFIL={scalp:['Scalp','1 ve 5 dakikalık sinyal, 15 dakikalık trend. Dakikalar sürer.'],gunici:['Gün içi','15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend. Saatler sürer.'],swing:['Swing','4 saatlik ve günlük sinyal, günlük trend. Günler, haftalar sürer.']};
+const ETIKET={guclu:'Güçlü aday',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
+const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
+let S={profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
+try{Object.assign(S,JSON.parse(localStorage.radar||'{}'),{acik:null})}catch{}
+const sakla=()=>{try{localStorage.radar=JSON.stringify({profil:S.profil,durum:S.durum,kucuk:S.kucuk})}catch{}};
+const say=(x,b=x<1?4:5)=>x.toLocaleString('tr-TR',{maximumSignificantDigits:Math.max(b,Math.ceil(Math.log10(Math.abs(x)+1)))});
+const yuz=x=>x==null?'veri yok':(x>0?'+':x<0?'−':'')+'%'+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const para=x=>'$'+(x>=1e9?(x/1e9).toFixed(1)+' mr':x>=1e6?(x/1e6).toFixed(1)+' mn':Math.round(x/1e3)+' bin').replace('.',',');
+const renk=p=>p>=75?'var(--yesil)':p>=50?'var(--sari)':'var(--kirmizi)';
+const borsaAd=b=>({okx:'OKX',kucoin:'KuCoin',gate:'Gate',mexc:'MEXC',binance:'Binance',bybit:'Bybit'})[b]||b;
+
+function dugmeler(){
+  $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
+  $('aciklama').textContent=PROFIL[S.profil][1];
+  const n=veri?.sayi||{};
+  const l=SUZ.map(([k,ad])=>{const t=k?k.split(',').reduce((a,d)=>a+(n[d]||0),0):Object.values(n).reduce((a,x)=>a+x,0);const b=el('button','',veri?`${ad} ${t}`:ad);b.setAttribute('aria-pressed',k==S.durum);b.onclick=()=>{S.durum=k;degis()};return b});
+  const h=el('button','','Düşük hacimliler de');h.setAttribute('aria-pressed',S.kucuk);h.onclick=()=>{S.kucuk=!S.kucuk;degis()};
+  $('durum').replaceChildren(...l,h);
+}
+function degis(){sakla();veri=null;dugmeler();$('liste').replaceChildren(el('div','bos','Yükleniyor'));$('alt').textContent='';getir()}
+
+function grafik(s){
+  const v=s.seviye,L=v?[['Hedef 1',v.hedef1,'#4fae5a'],['Alım',v.alim,'#e6eaf0'],['Stop',v.stop,'#e8604f']]:[];
+  const y=[...s.seri,s.fiyat,...L.map(l=>l[1])],a=Math.min(...y),b=Math.max(...y),W=360,H=150,Y=p=>H-10-(p-a)/((b-a)||1)*(H-20);
+  const N='http://www.w3.org/2000/svg',g=document.createElementNS(N,'svg');g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('role','img');g.setAttribute('aria-label',`${s.coin} son 40 mumun kapanışları ve seviyeler`);
+  const ek=(t,o,x)=>{const e=document.createElementNS(N,t);for(const k in o)e.setAttribute(k,o[k]);if(x)e.textContent=x;g.append(e)};
+  for(const [ad,p,c] of L){ek('line',{x1:0,x2:W-58,y1:Y(p),y2:Y(p),stroke:c,'stroke-dasharray':'4 4'});ek('text',{x:W-54,y:Y(p)+4,fill:c,'font-size':13},ad)}
+  const u=(L.length?W-58:W)/(s.seri.length);
+  ek('polyline',{fill:'none',stroke:'#6aa8fa','stroke-width':2,'stroke-linejoin':'round',points:[...s.seri,s.fiyat].map((p,i)=>`${(i*u).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')});
+  return g;
+}
+function kart(s){
+  const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
+  const u=el('div','satir');u.append(el('span','coin',s.coin),el('span','etiket '+s.durum,ETIKET[s.durum]));
+  const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
+  const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',s.dilim));
+  b.append(u,m,d);
+  const v=s.seviye;
+  if(v){const g=el('div','sev');for(const [ad,p,c] of [[s.tetik?'Alım':'Alım (üstünde)',v.alim],['Stop',v.stop,'kotu'],['Hedef 1',v.hedef1,'iyi'],['Hedef 2',v.hedef2,'iyi']]){const k=el('div');k.append(el('span','',ad),el('b','',say(p)));if(c)k.append(el('small',c,yuz((p/v.alim-1)*100)));g.append(k)}b.append(g)}
+  if(s.uyari)b.append(el('div','uyari',s.uyari));
+  b.onclick=()=>{S.acik=acik?null:id;ciz();document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})};
+  a.append(b);
+  if(acik){const x=el('div','detay');x.append(grafik(s));
+    if(v)x.append(el('p','',`${s.tetik?'Neden: ':'Bekleniyor: '}${v.neden}${s.yas?` (${s.yas} mum önce)`:''}.`),el('p','',`Komisyon sonrası kazanç/risk (Hedef 1): ${v.oran.toFixed(1).replace('.',',')}`));
+    const r=s.gecmis.r;x.append(el('p',r<0?'kotu':'soluk',`Geçmiş testi (${s.dilim}): ${s.gecmis.islem} işlemde, riske atılan her 100 USDT için ortalama ${r<0?'−':'+'}${Math.abs(r*100).toFixed(0)} USDT.${r<=0?' Bu kural bu dilimde kâr ettirmemiş.':s.gecmis.islem<200?' İşlem sayısı az, sonuç şans olabilir.':''}`));
+    for(const [ad,p,e] of s.puanlar){const k=el('div','dok');k.append(el('span','',ad),el('span','',`${p} / ${e}`));x.append(k)}
+    x.append(el('p','soluk',`Analiz: ${borsaAd(s.borsa)}, 24 saatlik hacim ${para(s.hacim)}${s.diger.length?'. Ayrıca: '+[...new Set(s.diger)].map(borsaAd).join(', '):''}`),el('p','soluk','Mum kapanışı: '+new Date(s.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+    a.append(x)}
+  return a;
+}
+function ciz(){
+  if(!veri)return;dugmeler();
+  $('ozet').textContent=`${veri.parite.toLocaleString('tr-TR')} USDT paritesi, ${veri.coin.toLocaleString('tr-TR')} farklı coin`;
+  const r=veri.satirlar;
+  $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',$('ara').value?'Bu aramayla eşleşen sonuç yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
+  $('alt').textContent=[veri.toplam>r.length?`En iyi ${r.length} sonuç gösteriliyor (toplam ${veri.toplam}).`:'',veri.gizli?`Günlük hacmi $1 milyonun altındaki ${veri.gizli} coin gizli.`:''].join(' ');
+  $('kapsam').replaceChildren(...veri.borsalar.map(b=>{const k=el('div','dok');k.append(el('span','',borsaAd(b.ad)),el('span',b.hata?'kotu':'iyi',b.hata||`${b.parite} parite`));return k}),el('p','','Güncel analiz edilen coin sayısı:'),...['1 dk','5 dk','15 dk','1 saat','4 saat','günlük'].map(d=>{const k=el('div','dok');k.append(el('span','',d),el('span','',`${veri.kapsam[d]} / ${veri.coin}`));return k}));
+}
+async function getir(){
+  const n=++no;
+  try{
+    const q=new URLSearchParams({profil:S.profil,durum:$('ara').value.trim()?'':S.durum,ara:$('ara').value.trim(),hacim:S.kucuk?0:1e6});
+    const r=await fetch('/api/liste?'+q,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;
+    const j=await r.json();if(n!=no)return;veri=j;son=Date.now();ciz();
+  }catch{if(n==no&&!veri)$('liste').replaceChildren(el('div','bos','Sunucuya ulaşılamıyor. Yeniden deneniyor.'))}
+  saat();
+}
+function saat(){const s=Math.round((Date.now()-son)/1000),e=$('canli');if(!son)return;e.textContent=s<30?'● Canlı':`Veri ${s<120?s+' sn':Math.round(s/60)+' dk'} eski`;e.className=s<30?'iyi':'kotu'}
+let z;$('ara').oninput=()=>{clearTimeout(z);z=setTimeout(getir,300)};
+setInterval(()=>{if(!document.hidden)getir()},10000);setInterval(saat,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)getir()});
+dugmeler();getir();
+</script></body></html>

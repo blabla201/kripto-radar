@@ -1,0 +1,56 @@
+# Kripto Radar
+
+Birden fazla borsanın USDT spot paritelerini tarar; alım, stop ve hedef seviyelerini iPhone'a uygun bir panelde gösterir.
+**Emir göndermez, API anahtarı istemez.** Yatırım tavsiyesi değildir.
+
+## Çalıştırma
+Panel, sürekli açık bir bilgisayarda ya da sunucuda çalışır; iPhone yalnızca ekranıdır.
+
+Docker ile: `docker compose up -d --build`
+
+Docker'sız (Python 3.11 veya üstü):
+```
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m tarayici
+```
+
+## iPhone'dan açma
+1. Safari'de `http://SUNUCU-ADRESI:8080` adresine gidin. Bot evdeki bilgisayardaysa aynı Wi-Fi'da o bilgisayarın yerel IP adresini kullanın.
+2. Paylaş > Ana Ekrana Ekle.
+
+Panelde parola yoktur: adresi bilen herkes görebilir, ama içinde hesap ya da anahtar bulunmaz.
+
+## Borsalar
+OKX, KuCoin, Gate, MEXC, Binance, Bybit. Son ikisi bazı ülkelerdeki sunuculara kapalıdır; panel bunu yazar ve kalanlarla sürer.
+Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kaldıraçlı token'lar (BTC3L gibi) taranmaz.
+
+## Kurallar
+| Sekme | Sinyal | Trend |
+|---|---|---|
+| Scalp | 1 dk, 5 dk | 15 dk |
+| Gün içi | 15 dk, 1 saat | 4 saat |
+| Swing | 4 saat, günlük | günlük |
+
+- **Alım:** trend yukarıyken, son 20 mumun zirvesi en az 1,5 kat hacimle aşılınca.
+- **Stop:** son 10 mumun dibinin biraz altı; 1-3 ATR arası, en fazla %15.
+- **Hedef 1 / 2:** stop mesafesinin 2 / 3 katı.
+- Komisyon sonrası kazanç/risk oranı 1,2'nin altındaysa plan gösterilmez.
+- **Puan** koşulların toplamıdır, kazanma olasılığı değildir. Puanın kendisi geçmişte sınanmadı; yalnızca alım kuralı sınandı.
+
+## Geçmiş sonuçlar
+`python -m tarayici test` 12 büyük coinde kuralı ölçer (Kasım 2026'ya kadar):
+
+| Dilim | İşlem | Kârlı | İşlem başına ortalama (R) |
+|---|---|---|---|
+| 1 dk | 55 | %33 | -0,30 |
+| 5 dk | 1055 | %34 | -0,23 |
+| 15 dk | 482 | %38 | -0,16 |
+| 1 saat | 2385 | %39 | -0,04 |
+| 4 saat | 489 | %38 | -0,04 |
+| Günlük | 77 | %47 | +0,30 |
+
+R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte de örnek azdır.
+
+## Testler
+`pip install pytest && python -m pytest`

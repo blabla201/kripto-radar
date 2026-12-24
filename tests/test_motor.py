@@ -1,0 +1,87 @@
+import asyncio
+from aiohttp.test_utils import TestClient, TestServer
+from tarayici.__main__ import uygulama
+from tarayici.motor import CEKILEN, Motor, Pazar, analiz, esle, ms, sonraki_isler
+from tarayici.sinyal import TF
+from tests.test_sinyal import kirilim
+
+
+def t(f, h): return dict(fiyat=f, hacim=h, degisim=1.0)
+
+
+def test_en_hacimli_borsa_secilir_ayni_adli_farkli_coin_ayrilir():
+    r = esle({"okx": {"A/USDT": t(100, 5), "USDC/USDT": t(1, 9), "BTC3L/USDT": t(1, 9)},
+              "gate": {"A/USDT": t(100.5, 50), "B/USDT": t(1, 0)}, "mexc": {"A/USDT": t(3, 1)}})
+    assert [(p.coin, p.borsa, p.diger) for p in r] == [("A", "gate", ["okx"]), ("A", "mexc", [])]
+
+
+def test_is_sirasi():
+    a, b = Pazar("A", "x", "A/USDT", 9), Pazar("B", "x", "B/USDT", 1)
+    assert sonraki_isler([b, a], 0, 9) == [(a, "1d"), (b, "1d")]
+    simdi = 10**9
+    a.sira = {d: simdi + 1 for d in CEKILEN}
+    b.sira = {**a.sira, "1m": simdi - 60_000}
+    assert sonraki_isler([a, b], simdi, 9) == [(b, "1m")]
+
+
+def dolu_motor(fiyat=108.6):
+    """Son saatlik mumda kırılım olan tek coinlik piyasa."""
+    m = Motor(("okx",)); p = Pazar("ABC", "okx", "ABC/USDT", 5e6)
+    simdi = ms(); mum = kirilim()
+    def ham(d):
+        son = simdi // TF[d] * TF[d] - TF[d]
+        return [[son - (len(mum) - 1 - i) * TF[d], x.o, x.h, x.l, x.c, x.v] for i, x in enumerate(mum)]
+    analiz(p, "1d", ham("1d"), simdi)
+    # 4 saatlik trend için uzun yükseliş, sonunda kırılım
+    uzun, son = [], simdi // TF["1h"] * TF["1h"] - TF["1h"]
+    for i in range(300):
+        uzun.append([son - (380 - i) * TF["1h"], 70 + i * .1 - .05, 70 + i * .1 + .2, 70 + i * .1 - .2, 70 + i * .1, 10])
+    analiz(p, "1h", uzun + ham("1h"), simdi)
+    m.pazarlar, m.aktif = [p], ("okx",)
+    m.ticker = {"okx": {"ABC/USDT": dict(fiyat=fiyat, hacim=5e6, degisim=2.5)}}
+    return m
+
+
+def test_satirda_alim_stop_hedef_var():
+    s = dolu_motor().liste("gunici", [], "", 0)["satirlar"][0]
+    v = s["seviye"]
+    assert s["durum"] == "guclu" and s["dilim"] == "1 saat"
+    assert v["stop"] < v["alim"] == 108.5 < v["hedef1"] < v["hedef2"]
+
+
+def test_canli_fiyat_plani_gecersiz_kilar():
+    v = dolu_motor().liste("gunici", [], "", 0)["satirlar"][0]["seviye"]
+    for f in (v["stop"], v["hedef1"]):
+        s = dolu_motor(f).liste("gunici", [], "", 0)["satirlar"][0]
+        assert s["seviye"] is None and s["durum"] == "uygun_degil"
+    s = dolu_motor(v["alim"] + .5 * (v["alim"] - v["stop"])).liste("gunici", [], "", 0)["satirlar"][0]
+    assert s["durum"] == "takip" and "kovala" in s["uyari"]
+
+
+def test_kirilimdan_geri_donen_fiyat_guclu_sayilmaz():
+    v = dolu_motor().liste("gunici", [], "", 0)["satirlar"][0]["seviye"]
+    s = dolu_motor(v["alim"] - .7 * (v["alim"] - v["stop"])).liste("gunici", [], "", 0)["satirlar"][0]
+    assert s["durum"] == "takip" and "geri döndü" in s["uyari"]
+
+
+def test_eski_mumla_sinyal_uretilmez():
+    p = Pazar("A", "x", "A/USDT", 1); simdi = ms(); mum = kirilim()
+    analiz(p, "1d", [[simdi // TF["1d"] * TF["1d"] - (len(mum) + 5 - i) * TF["1d"], x.o, x.h, x.l, x.c, x.v] for i, x in enumerate(mum)], simdi)
+    assert not p.sonuc
+
+
+def test_web_sayfasi_ve_api():
+    async def f():
+        async with TestClient(TestServer(uygulama(dolu_motor(), tara=False))) as c:
+            assert "Kripto Radar" in await (await c.get("/")).text()
+            j = await (await c.get("/api/liste?profil=gunici&hacim=1000000")).json()
+            assert j["satirlar"][0]["coin"] == "ABC" and j["coin"] == 1
+            assert (await c.get("/api/liste?profil=x")).status == 400
+            assert (await c.post("/api/liste")).status == 405
+    asyncio.run(f())
+
+
+def test_emir_gonderen_kod_yok():
+    from pathlib import Path
+    kod = "".join(f.read_text() for f in Path("tarayici").glob("*.py"))
+    assert not any(x in kod for x in ("create_order", "createOrder", "apiKey", "secret"))

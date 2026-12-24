@@ -1,0 +1,248 @@
+"""Borsalardan herkese açık veriyi toplar ve değerlendirir. Emir gönderen kod yoktur."""
+import asyncio
+import logging
+import re
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+
+import ccxt
+import ccxt.async_support as ccxta
+
+from .sinyal import GECMIS, PROFIL, TF, TF_AD, Gosterge, birlestir, degerlendir, duzenle
+
+log = logging.getLogger("tarayici")
+BORSALAR = ("binance", "bybit", "okx", "kucoin", "gate", "mexc")
+CEKILEN = {"1d": ("1d",), "1h": ("1h", "4h"), "5m": ("5m", "15m"), "1m": ("1m",)}
+SABIT = set("USDT USDC DAI FDUSD TUSD USDP USDD BUSD PYUSD USDE USD1 USDS RLUSD EURT EURC EUR GBP TRY BRL AEUR EURI EURR USDQ USDR USTC XUSD BFUSD USDG USDF".split())
+KALDIRACLI = re.compile(r"\d[LS]$")
+FIYAT_FARKI = 0.03
+SIRA = {"guclu": 0, "kirilim": 1, "takip": 2, "uygun_degil": 3}
+ms = lambda: int(time.time() * 1000)
+
+
+@dataclass(eq=False)
+class Pazar:
+    coin: str
+    borsa: str
+    sembol: str
+    hacim: float
+    diger: list = field(default_factory=list)  # aynı coinin bulunduğu öteki borsalar
+    son: dict = field(default_factory=dict)      # çekilen dilim -> son başarılı analiz (ms)
+    sira: dict = field(default_factory=dict)     # çekilen dilim -> bir sonraki istek zamanı (ms)
+    trend: dict = field(default_factory=dict)    # dilim -> Gosterge
+    sonuc: dict = field(default_factory=dict)    # (profil, dilim) -> kayıt
+
+
+def esle(tickerlar):
+    """{borsa: {sembol: ticker}} -> analiz edilecek pazarlar (coin başına en hacimli borsa)."""
+    adaylar = {}
+    for borsa, ts in tickerlar.items():
+        for sembol, t in ts.items():
+            coin = sembol.split("/")[0]
+            if coin in SABIT or KALDIRACLI.search(coin) or not t["fiyat"] or not t["hacim"]:
+                continue
+            adaylar.setdefault(coin, []).append((t["hacim"], borsa, sembol, t["fiyat"]))
+    out = []
+    for coin, liste in adaylar.items():
+        gruplar = []  # aynı adı taşıyan farklı coinleri fiyatından ayır
+        for hacim, borsa, sembol, fiyat in sorted(liste, reverse=True):
+            for ref, p in gruplar:
+                if abs(fiyat / ref - 1) <= FIYAT_FARKI:
+                    p.diger.append(borsa)
+                    break
+            else:
+                gruplar.append((fiyat, Pazar(coin, borsa, sembol, hacim)))
+        out += [p for _, p in gruplar]
+    return out
+
+
+def analiz(p, dilim, ham, simdi):
+    """Yeni çekilen mumlarla ilgili bütün profilleri günceller."""
+    temel = duzenle(ham, dilim, simdi)
+    for d in reversed(CEKILEN[dilim]):  # önce büyük dilim: küçüğün trend süzgeci o
+        mumlar = temel if d == dilim else birlestir(temel, d, dilim)
+        # Uzun süredir işlem görmeyen piyasanın eski mumu güncel sanılmasın.
+        if not mumlar or simdi - mumlar[-1].ts > 3 * TF[d]:
+            mumlar = []
+        g = Gosterge(mumlar) if mumlar else None
+        if any(d == t for _, t in PROFIL.values()):
+            p.trend[d] = g and g.kisalt()
+        for profil, (dilimler, t) in PROFIL.items():
+            if d in dilimler:
+                p.sonuc.pop((profil, d), None)
+                tg = p.trend.get(t)
+                if g and tg and simdi - tg.m[-1].ts <= 3 * TF[t]:
+                    k = _en_taze(g, tg)
+                    if k:
+                        a, yas = k
+                        p.sonuc[profil, d] = dict(aday=a, yas=yas, ts=mumlar[-1].ts + TF[d],
+                                                  seri=[m.c for m in mumlar[-40:]])
+
+
+def _en_taze(g, tg):
+    """Son 3 mumda oluşmuş ve hâlâ geçerli alım varsa onu, yoksa son mumun durumunu verir."""
+    for yas in range(3):
+        a = degerlendir(g, tg, -1 - yas)
+        if a and a.tetik:
+            s, sonra = a.seviye, g.m[len(g.m) - yas:]
+            if s and not any(m.l <= s.stop or m.h >= s.hedef1 for m in sonra):
+                return a, yas
+            break  # sonuçlanmış sinyali yeniden gösterme
+    a = degerlendir(g, tg)
+    return (a, 0) if a else None
+
+
+def sonraki_isler(pazarlar, simdi, n):
+    """En gecikmiş istekler. Pazar başına tek iş: üst dilim (trend) alttan önce gelsin."""
+    isler = []
+    for p in pazarlar:
+        yeni = next((d for d in CEKILEN if d not in p.sira), None)
+        if yeni:
+            isler.append(((1, p.hacim), p, yeni))
+            continue
+        oran, d = max(((simdi - p.sira[d]) / TF[d], d) for d in CEKILEN)
+        if oran > 0:
+            isler.append(((0, oran * (3 if p.hacim >= 1e6 else 1)), p, d))
+    isler.sort(key=lambda x: x[0], reverse=True)
+    return [(p, d) for _, p, d in isler[:n]]
+
+
+class Motor:
+    def __init__(self, borsalar=BORSALAR):
+        self.borsalar = borsalar
+        self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
+        self.pazarlar, self.aktif, self.eslendi = [], (), 0
+
+    def baglan(self, ad):
+        ex = getattr(ccxta, ad)({
+            "enableRateLimit": True, "timeout": 15000, "aiohttp_trust_env": True,
+            "options": {"defaultType": "spot", "fetchCurrencies": False, "fetchMargins": False, "fetchMarkets": {
+                "types": {"spot": True} if ad == "mexc" else ["spot"], "fetchTickersFees": False}}})
+        ex.has["fetchCurrencies"] = False
+        return ex
+
+    async def calis(self):
+        try:
+            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar))
+        finally:
+            await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
+
+    async def _fiyatlar(self, ad):
+        ex, yuklendi = self.ex.setdefault(ad, self.baglan(ad)), 0
+        while True:
+            bekle = 30
+            try:
+                if time.time() - yuklendi > 3600:
+                    await ex.load_markets(True)
+                    yuklendi = time.time()
+                ts = await ex.fetch_tickers()
+                self.ticker[ad] = {
+                    s: dict(fiyat=t.get("last"), hacim=t.get("quoteVolume") or 0, degisim=t.get("percentage"))
+                    for s, t in ts.items()
+                    if (m := ex.markets.get(s)) and m.get("spot") and m["quote"] == "USDT" and m.get("active") is not False}
+                self.zaman[ad] = time.time()
+                self.hata.pop(ad, None)
+            except Exception as e:
+                metin = str(e)
+                bolge = " 451 " in metin or "restricted location" in metin or "block access from your country" in metin
+                self.hata[ad] = "sunucunun bulunduğu bölgeye kapalı" if bolge else f"bağlantı hatası ({type(e).__name__})"
+                log.warning("%s: %s", ad, self.hata[ad])
+                bekle = 600 if bolge else 60
+            self._esle()
+            await asyncio.sleep(bekle)
+
+    def _esle(self):
+        aktif = tuple(b for b in self.borsalar if time.time() - self.zaman.get(b, 0) < 180)
+        if aktif == self.aktif and time.time() - self.eslendi < 3600:
+            return
+        eski = {(p.borsa, p.sembol): p for p in self.pazarlar}
+        yeni = esle({b: self.ticker[b] for b in aktif})
+        for i, p in enumerate(yeni):
+            if o := eski.get((p.borsa, p.sembol)):  # analizleri koru
+                o.hacim, o.diger = p.hacim, p.diger
+                yeni[i] = o
+        self.pazarlar, self.aktif, self.eslendi = yeni, aktif, time.time()
+
+    async def _mumlar(self, ad):
+        while True:
+            isler = sonraki_isler([p for p in self.pazarlar if p.borsa == ad], ms(), 30)
+            if not isler:
+                await asyncio.sleep(1)
+                continue
+            r = await asyncio.gather(*(self._cek(p, d) for p, d in isler))
+            if any(r):  # hız sınırına yaklaşıldı ya da borsa yanıt vermiyor
+                await asyncio.sleep(10)
+
+    async def _cek(self, p, d):
+        try:
+            ham = await self.ex[p.borsa].fetch_ohlcv(p.sembol, d, limit=120 if d == "1m" else 300)
+            simdi = ms()
+            analiz(p, d, ham, simdi)
+            p.son[d] = simdi
+            p.sira[d] = (simdi // TF[d] + 1) * TF[d] + 2000
+        except Exception as e:
+            p.sira[d] = ms() + max(60_000, TF[d] // 4)
+            for anahtar in [k for k in p.sonuc if k[1] in CEKILEN[d]]:
+                p.sonuc.pop(anahtar)
+            log.debug("%s %s %s: %s", p.borsa, p.sembol, d, e)
+            return isinstance(e, ccxt.NetworkError)
+
+    # --- panel için okuma ---
+
+    def satir(self, p, profil):
+        t = self.ticker.get(p.borsa, {}).get(p.sembol)
+        if not t or not t["fiyat"]:
+            return None
+        simdi, en_iyi = ms(), None
+        for d in PROFIL[profil][0]:
+            k = p.sonuc.get((profil, d))
+            if not k or simdi - k["ts"] > 4 * TF[d]:
+                continue  # bayat analiz gösterilmez
+            s = self._canli(p, d, k, t)
+            if not en_iyi or (SIRA[s["durum"]], -s["puan"]) < (SIRA[en_iyi["durum"]], -en_iyi["puan"]):
+                en_iyi = s
+        return en_iyi
+
+    def _canli(self, p, d, k, t):
+        a, fiyat = k["aday"], t["fiyat"]
+        sv, durum, uyari = a.seviye, a.durum, None
+        if sv and fiyat <= sv.stop:
+            sv, durum, uyari = None, "uygun_degil", "Fiyat stop seviyesinin altına indi, plan geçersiz."
+        elif sv and fiyat >= sv.hedef1:
+            sv, durum, uyari = None, "uygun_degil", "Fiyat hedefe ulaştı, bu fırsat bitti."
+        elif sv and a.tetik and fiyat > sv.alim + 0.25 * (sv.alim - sv.stop):
+            durum, uyari = "takip", "Fiyat alım seviyesinden uzaklaştı, kovalamak riski artırır."
+        elif sv and a.tetik and fiyat < sv.alim - 0.5 * (sv.alim - sv.stop):
+            durum, uyari = "takip", "Fiyat kırılım seviyesinin altına geri döndü, sinyal zayıfladı."
+        elif sv and not a.tetik and fiyat > sv.alim:
+            uyari = "Fiyat seviyenin üstünde ama mum henüz kapanmadı."
+        elif not sv:
+            uyari = ("Büyük resim trendi yukarı değil." if a.puanlar[0][1] < 25 else
+                     "Koşullar zayıf ya da stop fazla uzak kalıyor.")
+        n, r = GECMIS[d]
+        return dict(coin=p.coin, borsa=p.borsa, diger=p.diger, fiyat=fiyat, degisim=t["degisim"], hacim=t["hacim"],
+                    puan=a.puan, durum=durum, puanlar=a.puanlar, dilim=TF_AD[d], yas=k["yas"], ts=k["ts"], seri=k["seri"],
+                    tetik=a.tetik, uyari=uyari, gecmis=dict(islem=n, r=r),
+                    seviye=sv and dict(alim=sv.alim, stop=sv.stop, hedef1=sv.hedef1, hedef2=sv.hedef2,
+                                       oran=sv.oran, neden=sv.neden))
+
+    def liste(self, profil, durum, ara, min_hacim, n=60):
+        hepsi = [s for p in self.pazarlar if (not ara or ara in p.coin.upper()) and (s := self.satir(p, profil))]
+        gorunen = [s for s in hepsi if ara or s["hacim"] >= min_hacim]
+        sayi = Counter(s["durum"] for s in gorunen)
+        secilen = [s for s in gorunen if not durum or s["durum"] in durum]
+        secilen.sort(key=lambda s: (SIRA[s["durum"]], -s["puan"], -s["hacim"]))
+        return dict(satirlar=secilen[:n], toplam=len(secilen), sayi=sayi, gizli=len(hepsi) - len(gorunen), **self.ozet())
+
+    def ozet(self):
+        simdi, kapsam = ms(), {}
+        for d, turev in CEKILEN.items():
+            taze = sum(simdi - p.son.get(d, 0) < 3 * TF[d] for p in self.pazarlar)
+            for x in turev:
+                kapsam[TF_AD[x]] = taze
+        return dict(coin=len(self.pazarlar), zaman=simdi, kapsam=kapsam,
+                    parite=sum(len(self.ticker[b]) for b in self.aktif),
+                    borsalar=[dict(ad=b, parite=len(self.ticker.get(b, {})) if b in self.aktif else 0,
+                                   hata=self.hata.get(b) or (None if b in self.aktif else "bağlanıyor"))
+                              for b in self.borsalar])
