@@ -52,5 +52,10 @@ Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kald�
 
 R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte de örnek azdır.
 
+## Karne
+Panelin Karne sekmesi, günlük hacmi $1 milyonun üstündeki her "Güçlü aday"ı ilk görüldüğü anki fiyattan kaydeder ve
+stop, Hedef 1 ya da 48 mum sonunda kapatır. Kayıtlar `state/karne.db` dosyasındadır; `KAYIT_KLASORU` ile değiştirilir.
+Railway'de kayıtların silinmemesi için servise `/data` yolunda bir Volume bağlayın.
+
 ## Testler
 `pip install pytest && python -m pytest`

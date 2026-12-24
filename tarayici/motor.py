@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 import ccxt
 import ccxt.async_support as ccxta
 
+from .karne import dilim_sec
 from .sinyal import GECMIS, PROFIL, TF, TF_AD, Gosterge, birlestir, degerlendir, duzenle
 
 log = logging.getLogger("tarayici")
@@ -17,6 +18,7 @@ CEKILEN = {"1d": ("1d",), "1h": ("1h", "4h"), "5m": ("5m", "15m"), "1m": ("1m",)
 SABIT = set("USDT USDC DAI FDUSD TUSD USDP USDD BUSD PYUSD USDE USD1 USDS RLUSD EURT EURC EUR GBP TRY BRL AEUR EURI EURR USDQ USDR USTC XUSD BFUSD USDG USDF".split())
 KALDIRACLI = re.compile(r"\d[LS]$")
 FIYAT_FARKI = 0.03
+KARNE_HACIM = 1e6  # panelin varsayılan süzgeciyle aynı
 SIRA = {"guclu": 0, "kirilim": 1, "takip": 2, "uygun_degil": 3}
 ms = lambda: int(time.time() * 1000)
 
@@ -109,8 +111,8 @@ def sonraki_isler(pazarlar, simdi, n):
 
 
 class Motor:
-    def __init__(self, borsalar=BORSALAR):
-        self.borsalar = borsalar
+    def __init__(self, borsalar=BORSALAR, karne=None):
+        self.borsalar, self.karne = borsalar, karne
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
         self.pazarlar, self.aktif, self.eslendi = [], (), 0
 
@@ -124,7 +126,7 @@ class Motor:
 
     async def calis(self):
         try:
-            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar))
+            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._karne())
         finally:
             await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
 
@@ -187,6 +189,49 @@ class Motor:
                 p.sonuc.pop(anahtar)
             log.debug("%s %s %s: %s", p.borsa, p.sembol, d, e)
             return isinstance(e, ccxt.NetworkError)
+
+    # --- karne ---
+
+    async def _karne(self):
+        sayac = 0
+        while self.karne:
+            await asyncio.sleep(10)
+            try:
+                self.sinyalleri_kaydet()
+                sayac += 1
+                if sayac % 12 == 0:
+                    await self.acik_sinyalleri_izle()
+            except Exception:  # karne arızası taramayı durdurmasın
+                log.exception("karne güncellenemedi")
+
+    def sinyalleri_kaydet(self):
+        simdi = ms()
+        for p in self.pazarlar:
+            t = self.ticker.get(p.borsa, {}).get(p.sembol)
+            if not t or not t["fiyat"] or t["hacim"] < KARNE_HACIM or p.borsa not in self.aktif:
+                continue
+            for (profil, d), k in p.sonuc.items():
+                if k["aday"].tetik and simdi - k["ts"] <= 4 * TF[d] and self._canli(p, d, k, t)["durum"] == "guclu":
+                    sv = k["aday"].seviye
+                    self.karne.ekle(coin=p.coin, borsa=p.borsa, sembol=p.sembol, profil=profil, dilim=d,
+                                    sinyal_ts=k["ts"] - k["yas"] * TF[d], acilis_ts=simdi, alim=t["fiyat"],
+                                    stop=sv.stop, hedef=sv.hedef1, puan=k["aday"].puan)
+
+    async def acik_sinyalleri_izle(self):
+        async def izle(k):
+            d = dilim_sec(ms() - k["kontrol"])
+            if not d:
+                return self.karne.belirsiz(k, ms())
+            ex = self.ex.get(k["borsa"])
+            if ex:
+                try:
+                    ham = await ex.fetch_ohlcv(k["sembol"], d, limit=300)
+                except Exception as e:
+                    return log.debug("karne %s: %s", k["sembol"], e)
+                self.karne.isle(k, ham, d, ms())
+        acik = self.karne.acik()
+        for i in range(0, len(acik), 20):
+            await asyncio.gather(*map(izle, acik[i:i + 20]))
 
     # --- panel için okuma ---
 

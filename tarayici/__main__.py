@@ -7,6 +7,7 @@ from pathlib import Path
 
 from aiohttp import web
 
+from .karne import Karne
 from .motor import SIRA, Motor
 from .sinyal import PROFIL
 
@@ -29,6 +30,9 @@ def uygulama(motor, tara=True):
     async def sayfa(istek):
         return web.FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
+    async def karne(istek):
+        return web.json_response(motor.karne.rapor(), headers={"Cache-Control": "no-store"})
+
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())
         gorev.add_done_callback(lambda g: g.cancelled() or not g.exception() or os._exit(1))  # sunucu yeniden başlatsın
@@ -39,6 +43,7 @@ def uygulama(motor, tara=True):
     app = web.Application()
     app.router.add_get("/", sayfa)
     app.router.add_get("/api/liste", liste)
+    app.router.add_get("/api/karne", karne)
     app.router.add_static("/", WEB)
     if tara:
         app.cleanup_ctx.append(tarama)
@@ -56,7 +61,11 @@ def main():
         from .gecmis import calistir
         calistir((datetime.now(timezone.utc).replace(day=1) - timedelta(days=1)).strftime("%Y-%m"))
         return
-    web.run_app(uygulama(Motor()), host=os.environ.get("ADRES", "0.0.0.0"), port=int(os.environ.get("PORT", 8080)))
+    # Railway, disk bağlanınca RAILWAY_VOLUME_MOUNT_PATH değişkenini kendisi verir.
+    disk = os.environ.get("KAYIT_KLASORU") or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+    kalici = bool(disk) or not os.environ.get("RAILWAY_ENVIRONMENT_NAME")
+    kayit = Karne(Path(disk or "state") / "karne.db", kalici)
+    web.run_app(uygulama(Motor(karne=kayit)), host=os.environ.get("ADRES", "0.0.0.0"), port=int(os.environ.get("PORT", 8080)))
 
 
 if __name__ == "__main__":

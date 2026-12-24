@@ -20,7 +20,7 @@ button,input{font:inherit;color:inherit}
 .ust{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .soluk{color:var(--soluk);font-size:14px}
 .kotu{color:var(--kirmizi)}.iyi{color:var(--yesil)}
-.sekme{display:grid;grid-template-columns:repeat(3,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
+.sekme{display:grid;grid-template-columns:repeat(4,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
 .sekme button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--soluk)}
 .sekme [aria-pressed=true]{background:#2c2f34;color:#fff}
 .suz{display:flex;gap:8px;overflow-x:auto;margin:10px -16px;padding:0 16px;scrollbar-width:none}
@@ -32,7 +32,7 @@ article{border-top:1px solid var(--cizgi)}
 .satir{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .coin{font-size:21px;font-weight:700;overflow-wrap:anywhere}
 .etiket{flex:none;font-size:14px;font-weight:600;border-radius:14px;padding:4px 12px}
-.guclu,.kirilim{color:#62c46d;background:#0b2210}.takip{color:#6aa8fa;background:#081a33}.uygun_degil{color:#f0705f;background:#2b0f0c}
+.guclu,.kirilim{color:#62c46d;background:#0b2210}.acik{color:#dfe3e8;background:#2c2f34}.karne{padding:18px 0}[hidden]{display:none!important}.takip{color:#6aa8fa;background:#081a33}.uygun_degil{color:#f0705f;background:#2b0f0c}
 .cubuk{flex:1;height:10px;border-radius:5px;background:#2a2b2e;overflow:hidden}.cubuk i{display:block;height:100%;border-radius:5px}
 .puan{font-size:22px;font-weight:700}
 .sev{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px;background:var(--yuzey);border-radius:12px;padding:12px}
@@ -53,8 +53,8 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <div id="ozet" class="soluk"></div>
 <div class="sekme" id="profil"></div>
 <div id="aciklama" class="soluk"></div>
-<div class="suz" id="durum"></div>
-<input type="search" id="ara" placeholder="Coin ara, ör. SOL" aria-label="Coin ara" autocapitalize="characters" autocomplete="off">
+<div id="tarama"><div class="suz" id="durum"></div>
+<input type="search" id="ara" placeholder="Coin ara, ör. SOL" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
 <div id="liste"></div>
 <div id="alt" class="soluk"></div>
 <details><summary>Borsalar ve tarama kapsamı</summary><div id="kapsam"></div></details>
@@ -66,7 +66,7 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const PROFIL={scalp:['Scalp','1 ve 5 dakikalık sinyal, 15 dakikalık trend. Dakikalar sürer.'],gunici:['Gün içi','15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend. Saatler sürer.'],swing:['Swing','4 saatlik ve günlük sinyal, günlük trend. Günler, haftalar sürer.']};
+const PROFIL={scalp:['Scalp','1 ve 5 dakikalık sinyal, 15 dakikalık trend. Dakikalar sürer.'],gunici:['Gün içi','15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend. Saatler sürer.'],swing:['Swing','4 saatlik ve günlük sinyal, günlük trend. Günler, haftalar sürer.'],karne:['Karne','Güçlü adayların gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
 const ETIKET={guclu:'Güçlü aday',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
 const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
 let S={profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
@@ -80,7 +80,7 @@ const borsaAd=b=>({okx:'OKX',kucoin:'KuCoin',gate:'Gate',mexc:'MEXC',binance:'Bi
 
 function dugmeler(){
   $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
-  $('aciklama').textContent=PROFIL[S.profil][1];
+  $('aciklama').textContent=PROFIL[S.profil][1];$('tarama').hidden=S.profil=='karne';if(S.profil=='karne')return;
   const n=veri?.sayi||{};
   const l=SUZ.map(([k,ad])=>{const t=k?k.split(',').reduce((a,d)=>a+(n[d]||0),0):Object.values(n).reduce((a,x)=>a+x,0);const b=el('button','',veri?`${ad} ${t}`:ad);b.setAttribute('aria-pressed',k==S.durum);b.onclick=()=>{S.durum=k;degis()};return b});
   const h=el('button','','Düşük hacimliler de');h.setAttribute('aria-pressed',S.kucuk);h.onclick=()=>{S.kucuk=!S.kucuk;degis()};
@@ -118,18 +118,47 @@ function kart(s){
   return a;
 }
 function ciz(){
-  if(!veri)return;dugmeler();
+  if(!veri)return;dugmeler();if(S.profil=='karne')return karne();
   $('ozet').textContent=`${veri.parite.toLocaleString('tr-TR')} USDT paritesi, ${veri.coin.toLocaleString('tr-TR')} farklı coin`;
   const r=veri.satirlar;
   $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',$('ara').value?'Bu aramayla eşleşen sonuç yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
   $('alt').textContent=[veri.toplam>r.length?`En iyi ${r.length} sonuç gösteriliyor (toplam ${veri.toplam}).`:'',veri.gizli?`Günlük hacmi $1 milyonun altındaki ${veri.gizli} coin gizli.`:''].join(' ');
   $('kapsam').replaceChildren(...veri.borsalar.map(b=>{const k=el('div','dok');k.append(el('span','',borsaAd(b.ad)),el('span',b.hata?'kotu':'iyi',b.hata||`${b.parite} parite`));return k}),el('p','','Güncel analiz edilen coin sayısı:'),...['1 dk','5 dk','15 dk','1 saat','4 saat','günlük'].map(d=>{const k=el('div','dok');k.append(el('span','',d),el('span','',`${veri.kapsam[d]} / ${veri.coin}`));return k}));
 }
+const yuzUsdt=r=>(r<0?'−':'+')+Math.abs(r*100).toFixed(0)+' USDT';
+const SONUC={hedef:['Hedef 1','guclu'],stop:['Stop','uygun_degil'],sure:['Süre doldu','takip']};
+function karne(){
+  $('ozet').textContent=veri.baslangic?'Kayıt başlangıcı: '+new Date(veri.baslangic).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Henüz kayıt yok';
+  const o=[];
+  if(!veri.kalici)o.push(el('div','uyari','Kalıcı disk bağlı değil: sunucu yeniden kurulduğunda karne silinir.'));
+  for(const p of ['scalp','gunici','swing']){
+    const a=el('article','karne');a.append(el('div','coin',PROFIL[p][0]));
+    for(const d of veri.dilimler.filter(d=>d.profil==p)){
+      const s=el('div','satir');s.style.marginTop='12px';
+      s.append(el('b','',d.dilim),el('b',d.r==null?'soluk':d.r<0?'kotu':'iyi',d.r==null?'Sonuç yok':yuzUsdt(d.r)));
+      a.append(s,el('div','soluk',(d.biten?`${d.biten} sonuç, %${Math.round(d.karli/d.biten*100)} kârlı`:'Biten sinyal yok')+`, ${d.acik} açık. Geçmiş testi: ${yuzUsdt(d.gecmis.r)}`));
+      if(d.biten&&d.biten<30)a.append(el('div','soluk','30 sonuçtan az: karar vermek için erken.'));
+    }
+    o.push(a);
+  }
+  o.push(el('p','soluk','Tutarlar, riske atılan her 100 USDT için işlem başına ortalama net sonuçtur (komisyon düşülmüş). Günlük hacmi $1 milyonun üstündeki coinler kaydedilir.'));
+  const l=el('article','karne');l.append(el('div','coin','Son sinyaller'));
+  if(!veri.son.length)l.append(el('div','bos','İlk güçlü aday çıkınca burada görünecek.'));
+  for(const s of veri.son){
+    const [ad,c]=SONUC[s.sonuc]||['Açık','acik'],u=el('div','satir');u.style.marginTop='14px';
+    const sol=el('span');sol.append(el('b','',s.coin+' '),el('span','soluk',s.dilim));
+    const sag=el('span','etiket '+c,ad);u.append(sol,sag);
+    const z=new Date(s.kapanis_ts||s.acilis_ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const v=el('div','satir soluk');v.append(el('span','',s.cikis!=null?`${say(s.alim)} → ${say(s.cikis)}`:`Alım ${say(s.alim)}, stop ${say(s.stop)}, hedef ${say(s.hedef)}`),s.r!=null?el('span',s.r<0?'kotu':'iyi',yuzUsdt(s.r)):el('span'));
+    l.append(u,v,el('div','soluk',`${borsaAd(s.borsa)}, ${z}`));
+  }
+  o.push(l);$('liste').replaceChildren(...o);
+}
 async function getir(){
   const n=++no;
   try{
     const q=new URLSearchParams({profil:S.profil,durum:$('ara').value.trim()?'':S.durum,ara:$('ara').value.trim(),hacim:S.kucuk?0:1e6});
-    const r=await fetch('/api/liste?'+q,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;
+    const r=await fetch(S.profil=='karne'?'/api/karne':'/api/liste?'+q,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;
     const j=await r.json();if(n!=no)return;veri=j;son=Date.now();ciz();
   }catch{if(n==no&&!veri)$('liste').replaceChildren(el('div','bos','Sunucuya ulaşılamıyor. Yeniden deneniyor.'))}
   saat();
