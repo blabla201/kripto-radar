@@ -50,6 +50,13 @@ def uygulama(motor, tara=True):
     return app
 
 
+def kayit_yeri(env, bagli_mi):
+    """(klasör, kalıcı mı). Railway disk yolunu değişkenle bildirir; bildirmezse /data'ya bakılır."""
+    disk = env.get("KAYIT_KLASORU") or env.get("RAILWAY_VOLUME_MOUNT_PATH") or ("/data" if bagli_mi("/data") else None)
+    railway = any(k.startswith("RAILWAY_") for k in env)
+    return Path(disk or "state"), bool(disk) or not railway
+
+
 def main():
     ap = argparse.ArgumentParser(prog="python -m tarayici")
     alt = ap.add_subparsers(dest="komut")
@@ -61,10 +68,9 @@ def main():
         from .gecmis import calistir
         calistir((datetime.now(timezone.utc).replace(day=1) - timedelta(days=1)).strftime("%Y-%m"))
         return
-    # Railway, disk bağlanınca RAILWAY_VOLUME_MOUNT_PATH değişkenini kendisi verir.
-    disk = os.environ.get("KAYIT_KLASORU") or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
-    kalici = bool(disk) or not os.environ.get("RAILWAY_ENVIRONMENT_NAME")
-    kayit = Karne(Path(disk or "state") / "karne.db", kalici)
+    klasor, kalici = kayit_yeri(os.environ, os.path.ismount)
+    logging.info("karne: %s (%s)", klasor / "karne.db", "kalıcı" if kalici else "GEÇİCİ, disk bulunamadı")
+    kayit = Karne(klasor / "karne.db", kalici)
     web.run_app(uygulama(Motor(karne=kayit)), host=os.environ.get("ADRES", "0.0.0.0"), port=int(os.environ.get("PORT", 8080)))
 
 

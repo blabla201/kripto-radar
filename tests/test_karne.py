@@ -1,7 +1,8 @@
 import asyncio
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
-from tarayici.__main__ import uygulama
+from pathlib import Path
+from tarayici.__main__ import kayit_yeri, uygulama
 from tarayici.karne import Karne, dilim_sec
 from tarayici.motor import ms
 from tarayici.sinyal import TF, net_oran
@@ -102,3 +103,12 @@ def test_karne_api():
             j = await (await c.get("/api/karne")).json()
             assert len(j["dilimler"]) == 6 and j["son"][0]["coin"] == "ABC" and j["kalici"] is False
     asyncio.run(f())
+
+
+def test_kayit_yeri():
+    yok, var = (lambda p: False), (lambda p: p == "/data")
+    r = {"RAILWAY_PROJECT_ID": "x"}
+    assert kayit_yeri(r, yok) == (Path("state"), False)
+    assert kayit_yeri(r, var) == (Path("/data"), True)
+    assert kayit_yeri({**r, "RAILWAY_VOLUME_MOUNT_PATH": "/disk"}, yok) == (Path("/disk"), True)
+    assert kayit_yeri({}, yok) == (Path("state"), True)
