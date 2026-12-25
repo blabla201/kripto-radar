@@ -21,3 +21,14 @@
 
 2020-2023'te rastgele alım bile kârlıydı (günlük +0,54 R): o dönemin kârı kuraldan çok piyasadan geliyordu.
 Sınav verisi artık görüldü; bu kuralların ayarlarını değiştirip aynı dönemde yeniden sınamak geçerli kanıt olmaz.
+
+## 1 saatlik ek deneme
+Aynı 28 kural, 2 kontrol, evren ve maliyetle. Şart sonuçtan önce yazıldı: seçim döneminde (2020-2023) ortalama ve %95 alt sınır artıda,
+aynı süzgeçli rastgele alımdan iyi. **Hiçbir kural şartı sağlamadı**, bu yüzden 2024-2026 sınavı yapılmadı.
+
+| Kural (BTC süzgeciyle, 2020-2023) | İşlem | Kârlı | Ortalama R | Alt sınır | Maliyetsiz ortalama |
+|---|---|---|---|---|---|
+| 20 mum zirvesi, 5 ATR izleyen stop | 7719 | %33 | +0,05 | -0,03 | +0,10 |
+| Düşüşte alım, RSI(2) < 5 | 8887 | %64 | +0,01 | -0,01 | +0,07 |
+| 20 mum kırılımı, 2R hedef (paneldekine benzer) | 9395 | %39 | -0,02 | -0,08 | +0,05 |
+| Kontrol: rastgele alım | 19784 | %35 | -0,02 | -0,06 | +0,04 |
