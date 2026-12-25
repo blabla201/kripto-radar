@@ -29,9 +29,9 @@ Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kald�
 ## Kurallar
 | Sekme | Sinyal | Trend |
 |---|---|---|
-| Scalp | 1 dk, 5 dk | 15 dk |
-| Gün içi | 15 dk, 1 saat | 4 saat |
-| Swing | 4 saat, günlük | günlük |
+| Scalp (kısa vade) | 1 dk, 5 dk | 15 dk |
+| Gün içi (kısa vade) | 15 dk, 1 saat | 4 saat |
+| Swing (uzun vade: günler, haftalar) | 4 saat, günlük | günlük |
 
 - **Alım:** trend yukarıyken, son 20 mumun zirvesi en az 1,5 kat hacimle aşılınca.
 - **Stop:** son 10 mumun dibinin biraz altı; 1-3 ATR arası, en fazla %15.

@@ -22,6 +22,7 @@ button,input{font:inherit;color:inherit}
 .kotu{color:var(--kirmizi)}.iyi{color:var(--yesil)}
 .sekme{display:grid;grid-template-columns:repeat(4,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
 .sekme button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--soluk)}
+.sekme small{display:block;font-size:11px;font-weight:400}
 .sekme [aria-pressed=true]{background:#2c2f34;color:#fff}
 .suz{display:flex;gap:8px;overflow-x:auto;margin:10px -16px;padding:0 16px;scrollbar-width:none}
 .suz button{flex:none;border:1px solid var(--cizgi);background:none;border-radius:22px;min-height:44px;padding:0 14px;font-size:15px;color:var(--soluk)}
@@ -67,7 +68,8 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const PROFIL={scalp:['Scalp','1 ve 5 dakikalık sinyal, 15 dakikalık trend. Dakikalar sürer.'],gunici:['Gün içi','15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend. Saatler sürer.'],swing:['Swing','4 saatlik ve günlük sinyal, günlük trend. Günler, haftalar sürer.'],karne:['Karne','Güçlü adayların gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
+const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Güçlü adayların gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
+const VADE={scalp:'Kısa vade',gunici:'Kısa vade',swing:'Uzun vade'};
 const ETIKET={guclu:'Güçlü aday',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
 const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
 let S={profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
@@ -80,7 +82,7 @@ const renk=p=>p>=75?'var(--yesil)':p>=50?'var(--sari)':'var(--kirmizi)';
 const borsaAd=b=>({okx:'OKX',kucoin:'KuCoin',gate:'Gate',mexc:'MEXC',binance:'Binance',bybit:'Bybit'})[b]||b;
 
 function dugmeler(){
-  $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
+  $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);if(VADE[k])b.append(el('small','',VADE[k]));b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
   $('aciklama').textContent=PROFIL[S.profil][1];$('tarama').hidden=S.profil=='karne';if(S.profil=='karne')return;
   const n=veri?.sayi||{};
   const l=SUZ.map(([k,ad])=>{const t=k?k.split(',').reduce((a,d)=>a+(n[d]||0),0):Object.values(n).reduce((a,x)=>a+x,0);const b=el('button','',veri?`${ad} ${t}`:ad);b.setAttribute('aria-pressed',k==S.durum);b.onclick=()=>{S.durum=k;degis()};return b});
@@ -112,7 +114,7 @@ function kart(s){
   const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
   const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,el('span','etiket '+s.durum,ETIKET[s.durum]));
   const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
-  const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',s.dilim));
+  const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',`${VADE[S.profil]}, ${s.dilim}`));
   b.append(u,m,d);
   const v=s.seviye;
   const dr=durumSatiri(s);if(dr)b.append(el('div','eylem '+dr[0],dr[1]));
@@ -145,7 +147,7 @@ function karne(){
   const o=[];
   if(!veri.kalici)o.push(el('div','uyari','Kalıcı disk bağlı değil: sunucu yeniden kurulduğunda karne silinir.'));
   for(const p of ['scalp','gunici','swing']){
-    const a=el('article','karne');a.append(el('div','coin',PROFIL[p][0]));
+    const a=el('article','karne');a.append(el('div','coin',`${VADE[p]}: ${PROFIL[p][0]}`));
     for(const d of veri.dilimler.filter(d=>d.profil==p)){
       const s=el('div','satir');s.style.marginTop='12px';
       s.append(el('b','',d.dilim),el('b',d.r==null?'soluk':d.r<0?'kotu':'iyi',d.r==null?'Sonuç yok':yuzUsdt(d.r)));
@@ -159,7 +161,7 @@ function karne(){
   if(!veri.son.length)l.append(el('div','bos','İlk güçlü aday çıkınca burada görünecek.'));
   for(const s of veri.son){
     const [ad,c]=SONUC[s.sonuc]||['Açık','acik'],u=el('div','satir');u.style.marginTop='14px';
-    const sol=el('span');sol.append(el('b','',s.coin+' '),el('span','soluk',s.dilim));
+    const sol=el('span');sol.append(el('b','',s.coin+' '),el('span','soluk',`${VADE[s.profil]}, ${s.dilim}`));
     const sag=el('span','etiket '+c,ad);u.append(sol,sag);
     const z=new Date(s.kapanis_ts||s.acilis_ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     const v=el('div','satir soluk');v.append(el('span','',s.cikis!=null?`${say(s.alim)} → ${say(s.cikis)}`:`Alım ${say(s.alim)}, stop ${say(s.stop)}, hedef ${say(s.hedef)}`),s.r!=null?el('span',s.r<0?'kotu':'iyi',yuzUsdt(s.r)):el('span'));
