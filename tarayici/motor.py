@@ -6,10 +6,13 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 
+import aiohttp
 import ccxt
 import ccxt.async_support as ccxta
 
+from . import haber
 from .karne import dilim_sec
+from .sekil import yorumla
 from .sinyal import GECMIS, PROFIL, TF, TF_AD, Gosterge, birlestir, degerlendir, duzenle
 
 log = logging.getLogger("tarayici")
@@ -41,6 +44,9 @@ class Pazar:
     trend: dict = field(default_factory=dict)    # dilim -> Gosterge
     kayma: float | None = None                   # ALIM_USDT'lik alımın orta fiyattan sapması; inf: tahta yetmiyor
     kayma_ts: int = 0
+    haber: list = field(default_factory=list)
+    kalkan: set = field(default_factory=set)     # kaldırma duyurusu yapan borsalar
+    durdu: set = field(default_factory=set)      # yatırma/çekmeyi durduran borsalar
     sonuc: dict = field(default_factory=dict)    # (profil, dilim) -> kayıt
 
 
@@ -107,6 +113,7 @@ def analiz(p, dilim, ham, simdi):
         g = Gosterge(mumlar) if mumlar else None
         if any(d == t for _, t in PROFIL.values()):
             p.trend[d] = g and g.kisalt()
+        okuma = yorumla(g, d) if g and p.hacim >= KARNE_HACIM / 2 else None
         for profil, (dilimler, t) in PROFIL.items():
             if d in dilimler:
                 p.sonuc.pop((profil, d), None)
@@ -116,7 +123,7 @@ def analiz(p, dilim, ham, simdi):
                     if k:
                         a, yas = k
                         p.sonuc[profil, d] = dict(aday=a, yas=yas, ts=mumlar[-1].ts + TF[d],
-                                                  seri=[m.c for m in mumlar[-40:]])
+                                                  seri=[m.c for m in mumlar[-40:]], okuma=okuma)
 
 
 def _en_taze(g, tg):
@@ -151,6 +158,7 @@ class Motor:
     def __init__(self, borsalar=BORSALAR, karne=None):
         self.borsalar, self.karne = borsalar, karne
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
+        self.haberler, self.haber_hata = [], []
         self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
         self.pazarlar, self.aktif, self.eslendi = [], (), 0
 
@@ -164,7 +172,7 @@ class Motor:
 
     async def calis(self):
         try:
-            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._tahtalar(), self._karne())
+            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._tahtalar(), self._haberler(), self._karne())
         finally:
             await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
 
@@ -273,6 +281,25 @@ class Motor:
             p.kayma = None  # ölçülemeyen coin karneye yazılmaz
             log.debug("%s %s tahta: %s", p.borsa, p.sembol, e)
 
+    # --- haber ve duyurular ---
+
+    async def _haberler(self):
+        sure = aiohttp.ClientTimeout(total=20)
+        async with aiohttp.ClientSession(trust_env=True, timeout=sure, headers={"User-Agent": "kripto-radar/1.0"}) as oturum:
+            while True:
+                try:
+                    self.haberler, self.haber_hata = await haber.topla(oturum, self.haberler)
+                    if self.haber_hata:
+                        log.warning("haber alınamadı: %s", ", ".join(self.haber_hata))
+                    self.haberleri_dagit()
+                except Exception:  # haber arızası taramayı durdurmasın
+                    log.exception("haberler işlenemedi")
+                await asyncio.sleep(600 if self.pazarlar else 30)
+
+    def haberleri_dagit(self):
+        for p in self.pazarlar:
+            p.haber, p.kalkan, p.durdu = haber.coin_haberleri(p.coin, self.tam_ad(p), {p.borsa, *p.diger}, self.haberler)
+
     # --- karne ---
 
     async def _karne(self):
@@ -349,12 +376,12 @@ class Motor:
             uyari = ("Büyük resim trendi yukarı değil." if a.puanlar[0][1] < 25 else
                      "Koşullar zayıf ya da stop fazla uzak kalıyor.")
         ince = p.kayma is not None and p.kayma > AZAMI_KAYMA
-        if ince and durum in ("guclu", "kirilim"):
+        if (ince or p.borsa in p.kalkan) and durum in ("guclu", "kirilim"):
             durum = "takip"
         n, r = GECMIS[d]
         return dict(coin=p.coin, ad=self.tam_ad(p), borsa=p.borsa, diger=p.diger, fiyat=fiyat, degisim=t["degisim"], hacim=t["hacim"],
                     puan=a.puan, durum=durum, puanlar=a.puanlar, dilim=TF_AD[d], yas=k["yas"], ts=k["ts"], seri=k["seri"],
-                    tetik=a.tetik, uyari=uyari, ince=ince,
+                    tetik=a.tetik, uyari=uyari, ince=ince, okuma=k.get("okuma"), haber=p.haber, kalkan=sorted(p.kalkan), durdu=sorted(p.durdu),
                     kayma=None if p.kayma is None or p.kayma == float("inf") else p.kayma, gecmis=dict(islem=n, r=r),
                     seviye=sv and dict(alim=sv.alim, stop=sv.stop, hedef1=sv.hedef1, hedef2=sv.hedef2,
                                        oran=sv.oran, neden=sv.neden))

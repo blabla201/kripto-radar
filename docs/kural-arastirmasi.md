@@ -32,3 +32,20 @@ aynı süzgeçli rastgele alımdan iyi. **Hiçbir kural şartı sağlamadı**, b
 | Düşüşte alım, RSI(2) < 5 | 8887 | %64 | +0,01 | -0,01 | +0,07 |
 | 20 mum kırılımı, 2R hedef (paneldekine benzer) | 9395 | %39 | -0,02 | -0,08 | +0,05 |
 | Kontrol: rastgele alım | 19784 | %35 | -0,02 | -0,06 | +0,04 |
+
+## Grafik şekilleri
+`tarayici/sekil.py` şekilleri 2020-2026 verisinde, ilk 50 coinde arandı. Şekilden 24 mum sonra fiyatın yükselmiş olma oranı:
+
+| Şekil | 1 saat | 4 saat |
+|---|---|---|
+| Sıradan an | %48 | %46 |
+| Yükselen üçgen | %45 | %44 |
+| Boğa bayrağı | %45 | %47 |
+| Çift dip (boyun aşıldı) | %45 | %45 |
+| Ters omuz baş omuz (boyun aşıldı) | %46 | %45 |
+| Çift tepe (boyun kırıldı) | %52 | %46 |
+| Omuz baş omuz (boyun kırıldı) | %47 | %48 |
+| Alçalan üçgen | %47 | %41 |
+| Daralan üçgen | %49 | %40 |
+
+"Yükseliş" şekillerinin yükselişi öngördüğüne dair kanıt yok. Bu yüzden şekiller ve göstergeler panelde bilgi olarak durur, puanı ve sinyali etkilemez.

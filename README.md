@@ -39,6 +39,10 @@ Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kald�
 - Komisyon sonrası kazanç/risk oranı 1,2'nin altındaysa plan gösterilmez.
 - **Puan** koşulların toplamıdır, kazanma olasılığı değildir. Puanın kendisi geçmişte sınanmadı; yalnızca alım kuralı sınandı.
 
+## Grafik yorumu ve haberler
+Karta dokununca RSI, MACD, Bollinger, ADX, ortalamalar, hacim akışı, destek/direnç ve grafik şekilleri yorumlanır; puana katılmaz.
+OKX ve KuCoin duyuruları ile CoinDesk ve Cointelegraph başlıkları 10 dakikada bir çekilir. Analiz edildiği borsanın kaldıracağı coin aday olmaz.
+
 ## Geçmiş sonuçlar
 `python -m tarayici test` 12 büyük coinde kuralı ölçer (Kasım 2026'ya kadar):
 
