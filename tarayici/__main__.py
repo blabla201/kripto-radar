@@ -2,12 +2,14 @@ import argparse
 import asyncio
 import logging
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from aiohttp import web
 
 from .karne import Karne
+from .kontrol import denetle
 from .motor import SIRA, Motor
 from .sinyal import PROFIL
 
@@ -34,6 +36,16 @@ def uygulama(motor, tara=True):
         n = 100_000 if istek.query.get("hepsi") else 50
         return web.json_response(motor.karne.rapor(n), headers={"Cache-Control": "no-store"})
 
+    kilit, son_denetim = asyncio.Lock(), {}
+
+    async def denetim(istek):
+        """Karnenin 1 dakikalık mumlarla bağımsız denetimi; en çok 10 dakikada bir yeniden hesaplanır."""
+        async with kilit:
+            if time.time() - son_denetim.get("t", 0) > 600:
+                simdi = int(time.time() * 1000)
+                son_denetim.update(sonuc=await denetle(motor.karne.rapor(100_000)["son"], simdi), simdi=simdi, t=time.time())
+        return web.json_response({k: son_denetim[k] for k in ("simdi", "sonuc")}, headers={"Cache-Control": "no-store"})
+
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())
         gorev.add_done_callback(tarama_bitti)
@@ -45,6 +57,7 @@ def uygulama(motor, tara=True):
     app.router.add_get("/", sayfa)
     app.router.add_get("/api/liste", liste)
     app.router.add_get("/api/karne", karne)
+    app.router.add_get("/api/denetim", denetim)
     app.router.add_static("/", WEB)
     if tara:
         app.cleanup_ctx.append(tarama)

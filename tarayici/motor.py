@@ -63,6 +63,20 @@ def hisse_mi(borsa, info, kategori=()):
     return bool(HISSE & set(kategori))
 
 
+def hisse_kodlari(isaretli):
+    """{borsa: işaretli hisse tokenları} -> hisse kodları: XAAPL (okx), AAPLX/AAPLON/AAPLG (diğerleri) -> AAPL"""
+    out = {c[1:] for c in isaretli.get("okx", ()) if c.startswith("X")}
+    for borsa, coinler in isaretli.items():
+        if borsa != "okx":
+            out |= {re.sub(r"(ON|X|G)$", "", c) for c in coinler if re.search(r"(ON|X|G)$", c)}
+    return {k for k in out if len(k) >= 2}
+
+
+def binance_hissesi(coin, kodlar, kriptolar):
+    """Binance hisse tokenları kod + B biçimindedir (AAPLB); başka borsada kripto olarak bulunan coin sayılmaz."""
+    return coin.endswith("B") and coin[:-1] in kodlar and coin not in kriptolar
+
+
 def esle(tickerlar):
     """{borsa: {sembol: ticker}} -> analiz edilecek pazarlar (coin başına en hacimli borsa)."""
     adaylar = {}
@@ -160,6 +174,7 @@ class Motor:
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
         self.haberler, self.haber_hata = [], []
         self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
+        self.isaretli = {}  # {borsa: borsanın hisse diye işaretlediği coinler}
         self.pazarlar, self.aktif, self.eslendi = [], (), 0
 
     def baglan(self, ad):
@@ -208,6 +223,7 @@ class Motor:
                 if time.time() - yuklendi > 3600:
                     await ex.load_markets(True)
                     await self._tanimlar(ad, ex)
+                    self.isaretli[ad] = {m["base"] for m in ex.markets.values() if hisse_mi(ad, m["info"], self.kategori.get(ad, {}).get(m["base"], ()))}
                     yuklendi = time.time()
                 ts = await ex.fetch_tickers()
                 self.ticker[ad] = {
@@ -231,7 +247,12 @@ class Motor:
         if aktif == self.aktif and time.time() - self.eslendi < 3600:
             return
         eski = {(p.borsa, p.sembol): p for p in self.pazarlar}
-        yeni = esle({b: self.ticker[b] for b in aktif})
+        tick = {b: self.ticker[b] for b in aktif}
+        if "binance" in tick:
+            kodlar = hisse_kodlari(self.isaretli)
+            kripto = {s.split("/")[0] for b, t in tick.items() if b != "binance" for s in t}
+            tick["binance"] = {s: t for s, t in tick["binance"].items() if not binance_hissesi(s.split("/")[0], kodlar, kripto)}
+        yeni = esle(tick)
         for i, p in enumerate(yeni):
             if o := eski.get((p.borsa, p.sembol)):  # analizleri koru
                 o.hacim, o.diger = p.hacim, p.diger

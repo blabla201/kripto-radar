@@ -116,3 +116,11 @@ def test_ince_tahta_adayi_dusurur():
     m = dolu_motor(); m.pazarlar[0].kayma = float("inf")
     s = m.liste("gunici", [], "", 0)["satirlar"][0]
     assert s["durum"] == "takip" and s["ince"] and s["kayma"] is None
+
+
+def test_binance_hisseleri():
+    from tarayici.motor import binance_hissesi, hisse_kodlari
+    k = hisse_kodlari({"okx": {"XGOOGL", "XCOIN"}, "gate": {"AAPLG", "QQQX"}, "mexc": {"CRCLON"}})
+    assert k == {"GOOGL", "COIN", "AAPL", "QQQ", "CRCL"}
+    assert binance_hissesi("GOOGLB", k, set()) and binance_hissesi("CRCLB", k, set())
+    assert not binance_hissesi("BNB", k, set()) and not binance_hissesi("COINB", k, {"COINB"})
