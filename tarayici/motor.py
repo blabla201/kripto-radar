@@ -15,7 +15,11 @@ from .sinyal import GECMIS, PROFIL, TF, TF_AD, Gosterge, birlestir, degerlendir,
 log = logging.getLogger("tarayici")
 BORSALAR = ("binance", "bybit", "okx", "kucoin", "gate", "mexc")
 CEKILEN = {"1d": ("1d",), "1h": ("1h", "4h"), "5m": ("5m", "15m"), "1m": ("1m",)}
-SABIT = set("USDT USDC DAI FDUSD TUSD USDP USDD BUSD PYUSD USDE USD1 USDS RLUSD EURT EURC EUR GBP TRY BRL AEUR EURI EURR USDQ USDR USTC XUSD BFUSD USDG USDF".split())
+SABIT = set("USDT USDC DAI FDUSD TUSD USDP USDD BUSD PYUSD USDE USD1 USDS RLUSD EURT EURC EUR GBP TRY BRL AEUR EURI EURR USDQ USDR USTC XUSD BFUSD USDG USDF USDY".split())
+# ETH/BTC/SOL'ü izleyen türev tokenlar: ayrı fırsat değiller, adları da asıl coinle karışıyor.
+KOPYA = set("BETH WBETH STETH WSTETH WEETH EETH CBETH RETH METH CMETH EZETH RSETH GTETH WETH WBTC CBBTC SBTC GTBTC "
+            "SOLVBTC LBTC TBTC JITOSOL MSOL OKSOL BNSOL BBSOL GTSOL MXSOL JUPSOL".split())
+HISSE = {"stocks", "indices", "forex", "commodities"}  # Gate'in kategori adları
 KALDIRACLI = re.compile(r"\d[LS]$")
 FIYAT_FARKI = 0.03
 KARNE_HACIM = 1e6  # panelin varsayılan süzgeciyle aynı
@@ -36,13 +40,28 @@ class Pazar:
     sonuc: dict = field(default_factory=dict)    # (profil, dilim) -> kayıt
 
 
+def hisse_mi(borsa, info, kategori=()):
+    """Borsanın kendi işaretine göre hisse, endeks ya da döviz tokenı mı?"""
+    if borsa == "okx":
+        return info.get("instCategory") not in (None, "", "1", "4")  # 1 kripto, 4 altın
+    if borsa == "kucoin":
+        return info.get("market") == "Stocks"
+    if borsa == "mexc":
+        return "Tokenized Stocks" in (info.get("conceptPlates") or ())
+    if borsa == "bybit":
+        return info.get("symbolType") == "xstocks"
+    return bool(HISSE & set(kategori))
+
+
 def esle(tickerlar):
     """{borsa: {sembol: ticker}} -> analiz edilecek pazarlar (coin başına en hacimli borsa)."""
     adaylar = {}
     for borsa, ts in tickerlar.items():
         for sembol, t in ts.items():
             coin = sembol.split("/")[0]
-            if coin in SABIT or KALDIRACLI.search(coin) or not t["fiyat"] or not t["hacim"]:
+            if x := re.fullmatch(r"\w+\((\w+)\)", coin):  # MEXC: GOLD(XAUT)
+                coin = x[1]
+            if coin in SABIT or coin in KOPYA or KALDIRACLI.search(coin) or not t["fiyat"] or not t["hacim"]:
                 continue
             adaylar.setdefault(coin, []).append((t["hacim"], borsa, sembol, t["fiyat"]))
     out = []
@@ -114,6 +133,7 @@ class Motor:
     def __init__(self, borsalar=BORSALAR, karne=None):
         self.borsalar, self.karne = borsalar, karne
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
+        self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
         self.pazarlar, self.aktif, self.eslendi = [], (), 0
 
     def baglan(self, ad):
@@ -130,6 +150,30 @@ class Motor:
         finally:
             await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
 
+    async def _tanimlar(self, ad, ex):
+        """Coinlerin tam adları ve Gate'in hisse işaretleri."""
+        if ad == "gate":  # hata yukarı çıksın: işaretler olmadan hisseler listeye karışır
+            cur = await ex.publicSpotGetCurrencies()
+            self.adlar[ad] = {c["currency"]: c.get("name") for c in cur}
+            self.kategori[ad] = {c["currency"]: c.get("category") or () for c in cur}
+        elif ad == "mexc":
+            self.adlar[ad] = {m["base"]: m["info"].get("fullName") for m in ex.markets.values()}
+        elif ad == "kucoin":
+            try:
+                cur = (await ex.publicGetCurrencies())["data"]
+                self.adlar[ad] = {c["currency"]: c.get("fullName") for c in cur}
+            except Exception as e:
+                log.warning("kucoin coin adları alınamadı: %s", type(e).__name__)
+
+    def tam_ad(self, p):
+        # Yalnız fiyatı eşleşen borsalara bak: aynı kısaltma başka yerde başka coin olabilir.
+        for b in ("gate", "kucoin", "mexc"):
+            if b == p.borsa or b in p.diger:
+                ad = (self.adlar.get(b, {}).get(p.coin) or "").strip()
+                if ad and ad.upper() != p.coin.upper():
+                    return ad
+        return ""
+
     async def _fiyatlar(self, ad):
         ex, yuklendi = self.ex.setdefault(ad, self.baglan(ad)), 0
         while True:
@@ -137,12 +181,14 @@ class Motor:
             try:
                 if time.time() - yuklendi > 3600:
                     await ex.load_markets(True)
+                    await self._tanimlar(ad, ex)
                     yuklendi = time.time()
                 ts = await ex.fetch_tickers()
                 self.ticker[ad] = {
                     s: dict(fiyat=t.get("last"), hacim=t.get("quoteVolume") or 0, degisim=t.get("percentage"))
                     for s, t in ts.items()
-                    if (m := ex.markets.get(s)) and m.get("spot") and m["quote"] == "USDT" and m.get("active") is not False}
+                    if (m := ex.markets.get(s)) and m.get("spot") and m["quote"] == "USDT" and m.get("active") is not False
+                    and not hisse_mi(ad, m["info"], self.kategori.get(ad, {}).get(m["base"], ()))}
                 self.zaman[ad] = time.time()
                 self.hata.pop(ad, None)
             except Exception as e:
@@ -266,18 +312,18 @@ class Motor:
             uyari = ("Büyük resim trendi yukarı değil." if a.puanlar[0][1] < 25 else
                      "Koşullar zayıf ya da stop fazla uzak kalıyor.")
         n, r = GECMIS[d]
-        return dict(coin=p.coin, borsa=p.borsa, diger=p.diger, fiyat=fiyat, degisim=t["degisim"], hacim=t["hacim"],
+        return dict(coin=p.coin, ad=self.tam_ad(p), borsa=p.borsa, diger=p.diger, fiyat=fiyat, degisim=t["degisim"], hacim=t["hacim"],
                     puan=a.puan, durum=durum, puanlar=a.puanlar, dilim=TF_AD[d], yas=k["yas"], ts=k["ts"], seri=k["seri"],
                     tetik=a.tetik, uyari=uyari, gecmis=dict(islem=n, r=r),
                     seviye=sv and dict(alim=sv.alim, stop=sv.stop, hedef1=sv.hedef1, hedef2=sv.hedef2,
                                        oran=sv.oran, neden=sv.neden))
 
     def liste(self, profil, durum, ara, min_hacim, n=60):
-        hepsi = [s for p in self.pazarlar if (not ara or ara in p.coin.upper()) and (s := self.satir(p, profil))]
+        hepsi = [s for p in self.pazarlar if (not ara or ara in p.coin.upper() or ara in self.tam_ad(p).upper()) and (s := self.satir(p, profil))]
         gorunen = [s for s in hepsi if ara or s["hacim"] >= min_hacim]
         sayi = Counter(s["durum"] for s in gorunen)
         secilen = [s for s in gorunen if not durum or s["durum"] in durum]
-        secilen.sort(key=lambda s: (SIRA[s["durum"]], -s["puan"], -s["hacim"]))
+        secilen.sort(key=lambda s: (s["coin"].upper() != ara, SIRA[s["durum"]], -s["puan"], -s["hacim"]))
         return dict(satirlar=secilen[:n], toplam=len(secilen), sayi=sayi, gizli=len(hepsi) - len(gorunen), **self.ozet())
 
     def ozet(self):

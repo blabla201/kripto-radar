@@ -1,7 +1,7 @@
 import asyncio
 from aiohttp.test_utils import TestClient, TestServer
 from tarayici.__main__ import uygulama
-from tarayici.motor import CEKILEN, Motor, Pazar, analiz, esle, ms, sonraki_isler
+from tarayici.motor import CEKILEN, Motor, Pazar, analiz, esle, hisse_mi, ms, sonraki_isler
 from tarayici.sinyal import TF
 from tests.test_sinyal import kirilim
 
@@ -85,3 +85,20 @@ def test_emir_gonderen_kod_yok():
     from pathlib import Path
     kod = "".join(f.read_text() for f in Path("tarayici").glob("*.py"))
     assert not any(x in kod for x in ("create_order", "createOrder", "apiKey", "secret"))
+
+
+def test_hisse_ve_kopyalar_ayiklanir():
+    assert hisse_mi("okx", {"instCategory": "3"}) and not hisse_mi("okx", {"instCategory": "1"})
+    assert not hisse_mi("okx", {"instCategory": "4"})
+    assert hisse_mi("kucoin", {"market": "Stocks"}) and not hisse_mi("kucoin", {"market": "USDS"})
+    assert hisse_mi("mexc", {"conceptPlates": ["Tokenized Stocks"]}) and not hisse_mi("mexc", {"conceptPlates": None})
+    assert hisse_mi("gate", {}, ["gstocks", "stocks"]) and not hisse_mi("gate", {}, [])
+    t = lambda f: dict(fiyat=f, hacim=9, degisim=0)
+    r = esle({"okx": {"ETH/USDT": t(1573), "BETH/USDT": t(1571), "XAUT/USDT": t(4000)}, "mexc": {"GOLD(XAUT)/USDT": t(4001)}})
+    assert sorted(p.coin for p in r) == ["ETH", "XAUT"]
+
+
+def test_tam_ad_yalniz_fiyati_eslesen_borsadan():
+    m = Motor(("okx",)); m.adlar = {"gate": {"VVV": "Venice Token"}, "mexc": {"VVV": "Baska"}}
+    assert m.tam_ad(Pazar("VVV", "okx", "VVV/USDT", 1, ["gate"])) == "Venice Token"
+    assert m.tam_ad(Pazar("VVV", "okx", "VVV/USDT", 1)) == ""

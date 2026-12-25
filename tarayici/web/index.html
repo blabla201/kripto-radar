@@ -30,7 +30,7 @@ input[type=search]{width:100%;min-height:44px;border:1px solid var(--cizgi);back
 article{border-top:1px solid var(--cizgi)}
 .kart{display:block;width:100%;text-align:left;border:0;background:none;padding:18px 0 16px}
 .satir{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.coin{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.coin small{display:block;font-size:13px;font-weight:400;color:#a2a2a8}.coin{font-size:21px;font-weight:700;overflow-wrap:anywhere}
 .etiket{flex:none;font-size:14px;font-weight:600;border-radius:14px;padding:4px 12px}
 .guclu,.kirilim{color:#62c46d;background:#0b2210}.acik{color:#dfe3e8;background:#2c2f34}.karne{padding:18px 0}[hidden]{display:none!important}.takip{color:#6aa8fa;background:#081a33}.uygun_degil{color:#f0705f;background:#2b0f0c}
 .cubuk{flex:1;height:10px;border-radius:5px;background:#2a2b2e;overflow:hidden}.cubuk i{display:block;height:100%;border-radius:5px}
@@ -54,7 +54,7 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <div class="sekme" id="profil"></div>
 <div id="aciklama" class="soluk"></div>
 <div id="tarama"><div class="suz" id="durum"></div>
-<input type="search" id="ara" placeholder="Coin ara, ör. SOL" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
+<input type="search" id="ara" placeholder="Coin ara, ör. SOL ya da Solana" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
 <div id="liste"></div>
 <div id="alt" class="soluk"></div>
 <details><summary>Borsalar ve tarama kapsamı</summary><div id="kapsam"></div></details>
@@ -108,7 +108,7 @@ function durumSatiri(s){
 }
 function kart(s){
   const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
-  const u=el('div','satir');u.append(el('span','coin',s.coin),el('span','etiket '+s.durum,ETIKET[s.durum]));
+  const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,el('span','etiket '+s.durum,ETIKET[s.durum]));
   const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
   const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',s.dilim));
   b.append(u,m,d);
