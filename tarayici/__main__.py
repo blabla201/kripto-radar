@@ -31,7 +31,8 @@ def uygulama(motor, tara=True):
         return web.FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     async def karne(istek):
-        return web.json_response(motor.karne.rapor(), headers={"Cache-Control": "no-store"})
+        n = 100_000 if istek.query.get("hepsi") else 50
+        return web.json_response(motor.karne.rapor(n), headers={"Cache-Control": "no-store"})
 
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())

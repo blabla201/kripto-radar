@@ -83,8 +83,8 @@ class Karne:
                                 r=x["r"] if x else None, acik=x["acik"] if x else 0, gecmis=dict(islem=n, r=r)))
         return out
 
-    def rapor(self):
+    def rapor(self, n=50):
         bas = self.db.execute("SELECT MIN(acilis_ts) FROM sinyal").fetchone()[0]
-        son = [{a: k[a] for a in ("coin", "borsa", "alim", "stop", "hedef", "cikis", "sonuc", "r", "acilis_ts", "kapanis_ts")}
-               | {"dilim": TF_AD[k["dilim"]]} for k in self.son()]
+        son = [{a: k[a] for a in ("coin", "borsa", "sembol", "profil", "alim", "stop", "hedef", "cikis", "sonuc", "r", "acilis_ts", "kapanis_ts")}
+               | {"dilim": TF_AD[k["dilim"]]} for k in self.son(n)]
         return dict(dilimler=self.ozet(), son=son, baslangic=bas, kalici=self.kalici)
