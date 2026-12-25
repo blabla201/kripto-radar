@@ -123,8 +123,9 @@ def net_oran(alim, stop, hedef):
     return (hedef * (1 - MALIYET) - giris) / (giris - stop * (1 - MALIYET))
 
 
-# python -m tarayici test çıktısı: 12 büyük coin, Kasım 2026'ya kadar (işlem sayısı, ortalama net R)
-GECMIS = {"1m": (55, -0.30), "5m": (1055, -0.23), "15m": (482, -0.16), "1h": (2385, -0.04), "4h": (489, -0.04), "1d": (77, 0.30)}
+# Kasım 2026'ya kadar (işlem sayısı, ortalama net R). 1 dk - 1 saat: `python -m tarayici test`, 12 büyük coin.
+# 4 saat ve günlük: 2024'ten beri, her gün en hacimli 50 coin, kaldırılanlar dahil (docs/kural-arastirmasi.md).
+GECMIS = {"1m": (55, -0.30), "5m": (1055, -0.23), "15m": (482, -0.16), "1h": (2385, -0.04), "4h": (2074, -0.10), "1d": (75, 0.32)}
 
 
 @dataclass(frozen=True)

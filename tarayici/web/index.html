@@ -53,6 +53,7 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <div id="ozet" class="soluk"></div>
 <div class="sekme" id="profil"></div>
 <div id="aciklama" class="soluk"></div>
+<div id="not" class="uyari">İzleme aracıdır, al tavsiyesi değildir. Kurallar geçmiş sınavında güvenilir kâr göstermedi.</div>
 <div id="tarama"><div class="suz" id="durum"></div>
 <input type="search" id="ara" placeholder="Coin ara, ör. SOL ya da Solana" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
 <div id="liste"></div>
@@ -99,6 +100,7 @@ function grafik(s){
   return g;
 }
 const DILIM={'1 dk':'1 dakikalık','5 dk':'5 dakikalık','15 dk':'15 dakikalık','1 saat':'1 saatlik','4 saat':'4 saatlik','günlük':'günlük'};
+const oran=x=>'%'+(x*100).toLocaleString('tr-TR',{maximumFractionDigits:2});
 function durumSatiri(s){
   const v=s.seviye;if(!v)return null;
   const f=(v.alim/s.fiyat-1)*100,u='%'+Math.abs(f).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -116,11 +118,13 @@ function kart(s){
   const dr=durumSatiri(s);if(dr)b.append(el('div','eylem '+dr[0],dr[1]));
   if(v){const g=el('div','sev');for(const [ad,p,c] of [[s.tetik?'Alım':'Alım (üstünde)',v.alim],['Stop',v.stop,'kotu'],['Hedef 1',v.hedef1,'iyi'],['Hedef 2',v.hedef2,'iyi']]){const k=el('div');k.append(el('span','',ad),el('b','',say(p)));if(c)k.append(el('small',c,yuz((p/v.alim-1)*100)));g.append(k)}b.append(g)}
   if(s.uyari&&(s.tetik||!v))b.append(el('div','uyari',s.uyari));
+  if(s.ince)b.append(el('div','uyari',s.kayma==null?'Tahta çok ince: 1.000 USDT’lik alımı bile karşılamıyor. Uzak durun.':`Tahta ince: 1.000 USDT’lik alım fiyatı ${oran(s.kayma)} yukarı iter.`));
   b.onclick=()=>{S.acik=acik?null:id;ciz();document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})};
   a.append(b);
   if(acik){const x=el('div','detay');x.append(grafik(s));
     if(v)x.append(el('p','',`${s.tetik?'Neden: ':'Bekleniyor: '}${v.neden}${s.yas?` (${s.yas} mum önce)`:''}.`),el('p','',`Komisyon sonrası kazanç/risk (Hedef 1): ${v.oran.toFixed(1).replace('.',',')}`));
     const r=s.gecmis.r;x.append(el('p',r<0?'kotu':'soluk',`Geçmiş testi (${s.dilim}): ${s.gecmis.islem} işlemde, riske atılan her 100 USDT için ortalama ${r<0?'−':'+'}${Math.abs(r*100).toFixed(0)} USDT.${r<=0?' Bu kural bu dilimde kâr ettirmemiş.':s.gecmis.islem<200?' İşlem sayısı az, sonuç şans olabilir.':''}`));
+    if(s.kayma!=null&&!s.ince)x.append(el('p','soluk',`1.000 USDT’lik alımda fiyat kayması: ${oran(s.kayma)}`));
     for(const [ad,p,e] of s.puanlar){const k=el('div','dok');k.append(el('span','',ad),el('span','',`${p} / ${e}`));x.append(k)}
     x.append(el('p','soluk',`Analiz: ${borsaAd(s.borsa)}, 24 saatlik hacim ${para(s.hacim)}${s.diger.length?'. Ayrıca: '+[...new Set(s.diger)].map(borsaAd).join(', '):''}`),el('p','soluk','Mum kapanışı: '+new Date(s.ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
     a.append(x)}

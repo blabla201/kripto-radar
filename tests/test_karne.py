@@ -126,3 +126,10 @@ def test_tarama_hatasi_yazilir_ve_cikilir(caplog):
         tarama_bitti(d, cikis.append)
     asyncio.run(f())
     assert cikis == [1] and "deneme hatası" in caplog.text
+
+
+def test_tahtasi_olculmemis_ya_da_ince_coin_kaydedilmez():
+    for x in (None, .05):
+        m = dolu_motor(); m.karne = Karne(":memory:"); m.pazarlar[0].kayma = x
+        m.sinyalleri_kaydet()
+        assert not m.karne.acik()

@@ -23,6 +23,8 @@ HISSE = {"stocks", "indices", "forex", "commodities"}  # Gate'in kategori adlar�
 KALDIRACLI = re.compile(r"\d[LS]$")
 FIYAT_FARKI = 0.03
 KARNE_HACIM = 1e6  # panelin varsayılan süzgeciyle aynı
+ALIM_USDT = 1000      # tahta derinliği bu tutarla ölçülür
+AZAMI_KAYMA = 0.003   # bundan ince tahtada coin aday sayılmaz (test her yönde %0,05 varsayar)
 SIRA = {"guclu": 0, "kirilim": 1, "takip": 2, "uygun_degil": 3}
 ms = lambda: int(time.time() * 1000)
 
@@ -37,6 +39,8 @@ class Pazar:
     son: dict = field(default_factory=dict)      # çekilen dilim -> son başarılı analiz (ms)
     sira: dict = field(default_factory=dict)     # çekilen dilim -> bir sonraki istek zamanı (ms)
     trend: dict = field(default_factory=dict)    # dilim -> Gosterge
+    kayma: float | None = None                   # ALIM_USDT'lik alımın orta fiyattan sapması; inf: tahta yetmiyor
+    kayma_ts: int = 0
     sonuc: dict = field(default_factory=dict)    # (profil, dilim) -> kayıt
 
 
@@ -76,6 +80,20 @@ def esle(tickerlar):
                 gruplar.append((fiyat, Pazar(coin, borsa, sembol, hacim)))
         out += [p for _, p in gruplar]
     return out
+
+
+def kayma_olc(tahta, tutar=ALIM_USDT):
+    """Piyasa emriyle alımın orta fiyattan ne kadar pahalıya geleceği (oran)."""
+    satis, alis = tahta["asks"], tahta["bids"]
+    if not satis or not alis:
+        return float("inf")
+    kalan, adet = tutar, 0.0
+    for fiyat, miktar, *_ in satis:
+        harca = min(kalan, fiyat * miktar)
+        adet, kalan = adet + harca / fiyat, kalan - harca
+        if kalan <= 0:
+            return tutar / adet / ((satis[0][0] + alis[0][0]) / 2) - 1
+    return float("inf")
 
 
 def analiz(p, dilim, ham, simdi):
@@ -146,7 +164,7 @@ class Motor:
 
     async def calis(self):
         try:
-            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._karne())
+            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._tahtalar(), self._karne())
         finally:
             await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
 
@@ -236,6 +254,25 @@ class Motor:
             log.debug("%s %s %s: %s", p.borsa, p.sembol, d, e)
             return isinstance(e, ccxt.NetworkError)
 
+    # --- tahta derinliği ---
+
+    async def _tahtalar(self):
+        while True:
+            await asyncio.sleep(5)
+            simdi = ms()
+            isler = [p for p in self.pazarlar if p.borsa in self.aktif and p.hacim >= KARNE_HACIM / 2
+                     and simdi - p.kayma_ts > 120_000
+                     and any(k["aday"].durum in ("guclu", "kirilim") for k in list(p.sonuc.values()))]
+            await asyncio.gather(*map(self._tahta, isler[:40]))
+
+    async def _tahta(self, p):
+        p.kayma_ts = ms()
+        try:
+            p.kayma = kayma_olc(await self.ex[p.borsa].fetch_order_book(p.sembol, 100))
+        except Exception as e:
+            p.kayma = None  # ölçülemeyen coin karneye yazılmaz
+            log.debug("%s %s tahta: %s", p.borsa, p.sembol, e)
+
     # --- karne ---
 
     async def _karne(self):
@@ -254,7 +291,7 @@ class Motor:
         simdi = ms()
         for p in self.pazarlar:
             t = self.ticker.get(p.borsa, {}).get(p.sembol)
-            if not t or not t["fiyat"] or t["hacim"] < KARNE_HACIM or p.borsa not in self.aktif:
+            if not t or not t["fiyat"] or t["hacim"] < KARNE_HACIM or p.borsa not in self.aktif or p.kayma is None:
                 continue
             for (profil, d), k in p.sonuc.items():
                 if k["aday"].tetik and simdi - k["ts"] <= 4 * TF[d] and self._canli(p, d, k, t)["durum"] == "guclu":
@@ -311,10 +348,14 @@ class Motor:
         elif not sv:
             uyari = ("Büyük resim trendi yukarı değil." if a.puanlar[0][1] < 25 else
                      "Koşullar zayıf ya da stop fazla uzak kalıyor.")
+        ince = p.kayma is not None and p.kayma > AZAMI_KAYMA
+        if ince and durum in ("guclu", "kirilim"):
+            durum = "takip"
         n, r = GECMIS[d]
         return dict(coin=p.coin, ad=self.tam_ad(p), borsa=p.borsa, diger=p.diger, fiyat=fiyat, degisim=t["degisim"], hacim=t["hacim"],
                     puan=a.puan, durum=durum, puanlar=a.puanlar, dilim=TF_AD[d], yas=k["yas"], ts=k["ts"], seri=k["seri"],
-                    tetik=a.tetik, uyari=uyari, gecmis=dict(islem=n, r=r),
+                    tetik=a.tetik, uyari=uyari, ince=ince,
+                    kayma=None if p.kayma is None or p.kayma == float("inf") else p.kayma, gecmis=dict(islem=n, r=r),
                     seviye=sv and dict(alim=sv.alim, stop=sv.stop, hedef1=sv.hedef1, hedef2=sv.hedef2,
                                        oran=sv.oran, neden=sv.neden))
 

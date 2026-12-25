@@ -1,0 +1,23 @@
+# Kural araştırması (Aralık 2026)
+
+Ölçüt ve finalistler, 2024-2026 sonuçlarına bakılmadan önce yazıldı. **Hiçbir kural sınavı geçemedi**, panele yeni kural eklenmedi.
+
+## Yöntem
+- Binance spot USDT arşivi, borsadan kaldırılan coinler dahil. Her gün, o güne kadarki 30 günlük hacme göre ilk 50 coin.
+- Seçim 2020-2023, sınav 2024-01 - 2026-11 (bir kez). Giriş sonraki açılışta, aynı mumda stop önce, her yönde %0,15 maliyet.
+- 28 kural ve 2 kontrol, günlük ve 4 saatlik: kırılım, izleyen stoplu trend, düşüşte alım; her biri BTC trend süzgeciyle ve süzgeçsiz.
+- Geçme koşulu: en az 100 işlem; ortalama, düzeltilmiş alt sınır, iki yarı ve iki kat maliyet artıda; aynı süzgeçli rastgele alımdan iyi.
+  Rastgele alım koşulu seçim döneminden sonra, sınavdan önce eklendi.
+
+## Sınav sonucu (R, işlem başına ortalama net)
+| Kural | İşlem | Kârlı | Ortalama | Alt sınır | Sonuç |
+|---|---|---|---|---|---|
+| Günlük, 55 mum zirvesi, 3,5 ATR izleyen stop, BTC süzgeci | 302 | %29 | -0,04 | -0,38 | kaldı |
+| 4 saat, 100 mum zirvesi, 5 ATR izleyen stop, BTC süzgeci | 902 | %32 | +0,10 | -0,27 | kaldı |
+| 4 saat, paneldeki kural + BTC süzgeci | 1457 | %34 | -0,08 | -0,34 | kaldı |
+| Bilgi: paneldeki kural, 4 saat | 2074 | %34 | -0,10 | -0,25 | |
+| Bilgi: paneldeki kural, günlük | 75 | %47 | +0,32 | -0,22 | örnek az |
+| Kontrol: rastgele alım, günlük / 4 saat | 598 / 3812 | %27 / %29 | -0,02 / -0,04 | | |
+
+2020-2023'te rastgele alım bile kârlıydı (günlük +0,54 R): o dönemin kârı kuraldan çok piyasadan geliyordu.
+Sınav verisi artık görüldü; bu kuralların ayarlarını değiştirip aynı dönemde yeniden sınamak geçerli kanıt olmaz.

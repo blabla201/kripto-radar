@@ -23,7 +23,8 @@ Panelde parola yoktur: adresi bilen herkes görebilir, ama içinde hesap ya da a
 
 ## Borsalar
 OKX, KuCoin, Gate, MEXC, Binance, Bybit. Son ikisi bazı ülkelerdeki sunuculara kapalıdır; panel bunu yazar ve kalanlarla sürer.
-Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kaldıraçlı token'lar (BTC3L gibi) taranmaz.
+Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kaldıraçlı token'lar (BTC3L gibi), hisse token'ları ve ETH/BTC/SOL kopyaları (BETH, WBTC gibi) taranmaz.
+1.000 USDT'lik alım fiyatı %0,3'ten çok kaydırıyorsa coin en fazla "Takip" olur ve karneye yazılmaz.
 
 ## Kurallar
 | Sekme | Sinyal | Trend |
@@ -47,10 +48,12 @@ Aynı coin, hacmi en yüksek olan borsada analiz edilir. Sabit coin'ler ve kald�
 | 5 dk | 1055 | %34 | -0,23 |
 | 15 dk | 482 | %38 | -0,16 |
 | 1 saat | 2385 | %39 | -0,04 |
-| 4 saat | 489 | %38 | -0,04 |
-| Günlük | 77 | %47 | +0,30 |
+| 4 saat* | 2074 | %34 | -0,10 |
+| Günlük* | 75 | %47 | +0,32 |
 
-R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte de örnek azdır.
+\* 2024'ten beri, her gün en hacimli 50 coin, borsadan kaldırılanlar dahil. Ayrıntı: `docs/kural-arastirmasi.md`.
+
+R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte örnek az, 2026 sonucu eksidir.
 
 ## Karne
 Panelin Karne sekmesi, günlük hacmi $1 milyonun üstündeki her "Güçlü aday"ı ilk görüldüğü anki fiyattan kaydeder ve

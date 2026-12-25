@@ -1,7 +1,7 @@
 import asyncio
 from aiohttp.test_utils import TestClient, TestServer
 from tarayici.__main__ import uygulama
-from tarayici.motor import CEKILEN, Motor, Pazar, analiz, esle, hisse_mi, ms, sonraki_isler
+from tarayici.motor import CEKILEN, Motor, Pazar, analiz, esle, hisse_mi, kayma_olc, ms, sonraki_isler
 from tarayici.sinyal import TF
 from tests.test_sinyal import kirilim
 
@@ -37,6 +37,7 @@ def dolu_motor(fiyat=108.6):
     for i in range(300):
         uzun.append([son - (380 - i) * TF["1h"], 70 + i * .1 - .05, 70 + i * .1 + .2, 70 + i * .1 - .2, 70 + i * .1, 10])
     analiz(p, "1h", uzun + ham("1h"), simdi)
+    p.kayma = 0.0005
     m.pazarlar, m.aktif = [p], ("okx",)
     m.ticker = {"okx": {"ABC/USDT": dict(fiyat=fiyat, hacim=5e6, degisim=2.5)}}
     return m
@@ -102,3 +103,16 @@ def test_tam_ad_yalniz_fiyati_eslesen_borsadan():
     m = Motor(("okx",)); m.adlar = {"gate": {"VVV": "Venice Token"}, "mexc": {"VVV": "Baska"}}
     assert m.tam_ad(Pazar("VVV", "okx", "VVV/USDT", 1, ["gate"])) == "Venice Token"
     assert m.tam_ad(Pazar("VVV", "okx", "VVV/USDT", 1)) == ""
+
+
+def test_kayma():
+    assert abs(kayma_olc({"asks": [[101, 100]], "bids": [[99, 1]]}) - .01) < 1e-9
+    assert kayma_olc({"asks": [[100, 5], [110, 100]], "bids": [[100, 1]]}) > .04
+    assert kayma_olc({"asks": [[100, 1]], "bids": [[99, 1]]}) == float("inf")
+    assert kayma_olc({"asks": [], "bids": []}) == float("inf")
+
+
+def test_ince_tahta_adayi_dusurur():
+    m = dolu_motor(); m.pazarlar[0].kayma = float("inf")
+    s = m.liste("gunici", [], "", 0)["satirlar"][0]
+    assert s["durum"] == "takip" and s["ince"] and s["kayma"] is None
