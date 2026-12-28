@@ -407,14 +407,22 @@ class Motor:
                     seviye=sv and dict(alim=sv.alim, stop=sv.stop, hedef1=sv.hedef1, hedef2=sv.hedef2,
                                        oran=sv.oran, neden=sv.neden))
 
-    def liste(self, profil, durum, ara, min_hacim, n=60):
+    def liste(self, profil, durum, ara, min_hacim, n=60, sirala="", coinler=None):
+        """sirala: "" (sinyal gücü), "hacim", "yukselen", "dusen". coinler verilirse yalnız onlar, hacme bakılmadan."""
         hepsi = [s for p in self.pazarlar if (not ara or ara in p.coin.upper() or ara in self.tam_ad(p).upper()) and (s := self.satir(p, profil))]
-        gorunen = [s for s in hepsi if ara or s["hacim"] >= min_hacim]
+        gorunen = [s for s in hepsi if (s["coin"] in coinler if coinler is not None else ara or s["hacim"] >= min_hacim)]
         sayi = Counter(s["durum"] for s in gorunen)
         secilen = [s for s in gorunen if not durum or s["durum"] in durum]
-        secilen.sort(key=lambda s: (s["coin"].upper() != ara, SIRA[s["durum"]], -s["puan"], -s["hacim"]))
+        if sirala == "hacim":
+            secilen.sort(key=lambda s: -s["hacim"])
+        elif sirala:
+            yon = 1 if sirala == "yukselen" else -1
+            secilen = sorted((s for s in secilen if (s["degisim"] or 0) * yon > 0), key=lambda s: -s["degisim"] * yon)
+        else:
+            secilen.sort(key=lambda s: (s["coin"].upper() != ara, SIRA[s["durum"]], -s["puan"], -s["hacim"]))
         return dict(satirlar=secilen[:n], toplam=len(secilen), sayi=sayi, gizli=len(hepsi) - len(gorunen),
-                    karne={k["dilim"]: {a: k[a] for a in ("biten", "karli", "r")} for k in self.karne.ozet()} if self.karne else {}, **self.ozet())
+                    karne={k["dilim"]: {a: k[a] for a in ("biten", "karli", "r")} for k in self.karne.ozet()} if self.karne else {},
+                    bot=self.karne.durum() if self.karne else None, **self.ozet())
 
     def ozet(self):
         simdi, kapsam = ms(), {}

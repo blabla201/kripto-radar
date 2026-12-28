@@ -83,8 +83,20 @@ class Karne:
                                 r=x["r"] if x else None, acik=x["acik"] if x else 0, gecmis=dict(islem=n, r=r)))
         return out
 
+    def durum(self):
+        """Bütün kayıtların tek satırlık özeti."""
+        x = self.db.execute("SELECT MIN(acilis_ts) baslangic, COUNT(*) toplam, COALESCE(SUM(sonuc IS NULL), 0) acik, COUNT(r) biten, "
+                            "COALESCE(SUM(r > 0), 0) karli, AVG(r) r FROM sinyal").fetchone()
+        return {a: x[a] for a in ("baslangic", "toplam", "acik", "biten", "karli", "r")}
+
+    def gunler(self):
+        """Biten işlemler, kapandıkları güne göre (Türkiye saati)."""
+        return [dict(gun=x["gun"], biten=x["biten"], karli=x["karli"], r=x["r"]) for x in self.db.execute(
+            "SELECT date(kapanis_ts / 1000 + 10800, 'unixepoch') gun, COUNT(*) biten, SUM(r > 0) karli, AVG(r) r "
+            "FROM sinyal WHERE r IS NOT NULL GROUP BY gun ORDER BY gun")]
+
     def rapor(self, n=50):
-        bas = self.db.execute("SELECT MIN(acilis_ts) FROM sinyal").fetchone()[0]
+        bot = self.durum()
         son = [{a: k[a] for a in ("coin", "borsa", "sembol", "profil", "alim", "stop", "hedef", "cikis", "sonuc", "r", "acilis_ts", "kapanis_ts")}
                | {"dilim": TF_AD[k["dilim"]]} for k in self.son(n)]
-        return dict(dilimler=self.ozet(), son=son, baslangic=bas, kalici=self.kalici)
+        return dict(dilimler=self.ozet(), son=son, baslangic=bot["baslangic"], kalici=self.kalici, bot=bot, gunler=self.gunler())

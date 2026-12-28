@@ -128,5 +128,16 @@ def test_binance_hisseleri():
 
 def test_liste_karne_sonucunu_tasir():
     m = dolu_motor()
-    m.karne = type("K", (), {"ozet": lambda s: [dict(profil="scalp", dilim="5 dk", biten=349, karli=98, r=-.29, acik=5, gecmis={})]})()
+    m.karne = type("K", (), {"ozet": lambda s: [dict(profil="scalp", dilim="5 dk", biten=349, karli=98, r=-.29, acik=5, gecmis={})], "durum": lambda s: {}})()
     assert m.liste("gunici", [], "", 0)["karne"] == {"5 dk": dict(biten=349, karli=98, r=-.29)}
+
+
+def test_siralama_ve_favoriler():
+    m = Motor(("okx",))
+    r = {c: dict(coin=c, hacim=h, degisim=d, durum="takip", puan=1) for c, h, d in (("A", 5e6, 3), ("B", 9e6, -4), ("C", 2e6, 20), ("D", 10, 90), ("E", 3e6, None))}
+    m.pazarlar = [Pazar(c, "okx", c + "/USDT", x["hacim"]) for c, x in r.items()]
+    m.satir = lambda p, profil: r[p.coin]
+    al = lambda **k: [s["coin"] for s in m.liste("gunici", [], "", 1e6, **k)["satirlar"]]
+    assert al(sirala="hacim") == ["B", "A", "E", "C"]
+    assert al(sirala="yukselen") == ["C", "A"] and al(sirala="dusen") == ["B"]
+    assert al(coinler={"D", "A"}) == ["A", "D"] and al(coinler=set()) == []

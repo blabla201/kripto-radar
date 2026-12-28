@@ -24,9 +24,11 @@ def uygulama(motor, tara=True):
             hacim = float(q.get("hacim", 0))
         except ValueError:
             raise web.HTTPBadRequest(text="hacim sayı olmalı")
-        if profil not in PROFIL or not set(durum) <= set(SIRA):
-            raise web.HTTPBadRequest(text="bilinmeyen profil ya da durum")
-        return web.json_response(motor.liste(profil, durum, q.get("ara", "").strip().upper(), hacim),
+        sirala, coinler = q.get("sirala", ""), q.get("coinler")
+        if profil not in PROFIL or not set(durum) <= set(SIRA) or sirala not in ("", "hacim", "yukselen", "dusen"):
+            raise web.HTTPBadRequest(text="bilinmeyen profil, durum ya da sıralama")
+        return web.json_response(motor.liste(profil, durum, q.get("ara", "").strip().upper(), hacim,
+                                              sirala=sirala, coinler=None if coinler is None else set(coinler.split(",")[:60])),
                                  headers={"Cache-Control": "no-store"})
 
     async def sayfa(istek):

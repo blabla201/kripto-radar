@@ -39,6 +39,9 @@ article{border-top:1px solid var(--cizgi)}
 .sev{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px;background:var(--yuzey);border-radius:12px;padding:12px}
 .sev span{display:block;font-size:13px;color:var(--soluk)}
 .sev b{font-size:18px;margin-right:6px}.sev small{font-size:14px;white-space:nowrap}
+.bot{background:var(--yuzey);border-radius:12px;padding:12px;margin-top:12px}.bot div{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px}.bot span{font-size:13px;color:var(--soluk)}.bot b{display:block;font-size:17px;color:#f3f5f8}.bot b.kotu{color:var(--kirmizi)}.bot b.iyi{color:var(--yesil)}.bot p{margin:8px 0 0;font-size:13px;color:var(--soluk)}
+article{position:relative}.yildiz{position:absolute;left:-10px;top:10px;width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1;color:var(--soluk)}.yildiz[aria-pressed=true]{color:#e3bd63}.kart .coin{padding-left:32px}
+.takvim{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 8px;text-align:center}.takvim>div{min-height:58px;border-radius:8px;padding:5px 0;background:var(--yuzey);font-size:12px;color:var(--soluk)}.takvim>span{font-size:12px;color:var(--soluk)}.takvim b{display:block;font-size:15px;color:#dfe3e8}.takvim .g-iyi{background:#0b2210}.takvim .g-iyi b{color:#62c46d}.takvim .g-kotu{background:#2b0f0c}.takvim .g-kotu b{color:#f0705f}.takvim .bugun{outline:1px solid #dfe3e8}
 .okuma{margin:14px 0}.okuma h3{font-size:16px;margin:0 0 6px}.okuma a{color:#8ab4f8;overflow-wrap:anywhere}.okuma small{display:block}.okuma .dok span:last-child{text-align:right}.grf{margin-top:10px}.uyari.kirmizi{color:#ff7b72;font-weight:600}.karnesatir{margin-top:10px}.eylem{margin-top:12px;font-size:15px;font-weight:600}.bekle{color:#e3bd63}.oldu{color:#62c46d}.uyari{margin-top:8px;font-size:14px;color:#d9b768}
 .detay{padding:0 0 18px;font-size:15px}
 .detay svg{width:100%;height:150px;display:block;margin:4px 0 12px}
@@ -55,7 +58,8 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <div class="sekme" id="profil"></div>
 <div id="aciklama" class="soluk"></div>
 <div id="not" class="uyari">İzleme aracıdır, al tavsiyesi değildir. Kurallar geçmiş sınavında güvenilir kâr göstermedi.</div>
-<div id="tarama"><div class="suz" id="durum"></div>
+<div id="bot" class="bot" hidden></div>
+<div id="tarama"><div class="suz" id="gorunum"></div><div class="suz" id="durum"></div>
 <input type="search" id="ara" placeholder="Coin ara, ör. SOL ya da Solana" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
 <div id="liste"></div>
 <div id="alt" class="soluk"></div>
@@ -72,9 +76,13 @@ const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birka
 const VADE={scalp:'Kısa vade',gunici:'Kısa vade',swing:'Uzun vade'};
 const ETIKET={guclu:'Kırılım oldu',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
 const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
-let S={profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
+const GORUNUM={sinyal:['Sinyaller',''],favori:['★ Favoriler','Yıldıza bastığınız coinler. Bu telefonda saklanır.'],hacim:['Popüler','Son 24 saatte en çok işlem gören coinler.'],yukselen:['Yükselen','Son 24 saatte en çok yükselenler. Yükselmiş olması devam edeceği anlamına gelmez.'],dusen:['Düşen','Son 24 saatte en çok düşenler. Düşmüş olması ucuz olduğu anlamına gelmez.']};
+let F=[];try{const f=JSON.parse(localStorage.favori||'[]');if(Array.isArray(f))F=f.filter(x=>typeof x=='string')}catch{}
+function favori(c){F=F.includes(c)?F.filter(x=>x!=c):[...F,c].slice(-60);try{localStorage.favori=JSON.stringify(F)}catch{}S.gorunum=='favori'?getir():ciz()}
+let S={gorunum:'sinyal',profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
 try{Object.assign(S,JSON.parse(localStorage.radar||'{}'),{acik:null})}catch{}
-const sakla=()=>{try{localStorage.radar=JSON.stringify({profil:S.profil,durum:S.durum,kucuk:S.kucuk})}catch{}};
+if(!GORUNUM[S.gorunum])S.gorunum='sinyal';
+const sakla=()=>{try{localStorage.radar=JSON.stringify({gorunum:S.gorunum,profil:S.profil,durum:S.durum,kucuk:S.kucuk})}catch{}};
 const say=(x,b=x<1?4:5)=>x.toLocaleString('tr-TR',{maximumSignificantDigits:Math.max(b,Math.ceil(Math.log10(Math.abs(x)+1)))});
 const yuz=x=>x==null?'veri yok':(x>0?'+':x<0?'−':'')+'%'+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const para=x=>'$'+(x>=1e9?(x/1e9).toFixed(1)+' mr':x>=1e6?(x/1e6).toFixed(1)+' mn':Math.round(x/1e3)+' bin').replace('.',',');
@@ -84,6 +92,8 @@ const borsaAd=b=>({okx:'OKX',kucoin:'KuCoin',gate:'Gate',mexc:'MEXC',binance:'Bi
 function dugmeler(){
   $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);if(VADE[k])b.append(el('small','',VADE[k]));b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
   $('aciklama').textContent=PROFIL[S.profil][1];$('tarama').hidden=S.profil=='karne';if(S.profil=='karne')return;
+  $('gorunum').replaceChildren(...Object.entries(GORUNUM).map(([k,[ad]])=>{const b=el('button','',ad);b.setAttribute('aria-pressed',k==S.gorunum);b.onclick=()=>{S.gorunum=k;S.acik=null;$('ara').value='';degis()};return b}));
+  $('durum').hidden=S.gorunum!='sinyal';if(S.gorunum!='sinyal')$('aciklama').textContent=GORUNUM[S.gorunum][1];
   const n=veri?.sayi||{};
   const l=SUZ.map(([k,ad])=>{const t=k?k.split(',').reduce((a,d)=>a+(n[d]||0),0):Object.values(n).reduce((a,x)=>a+x,0);const b=el('button','',veri?`${ad} ${t}`:ad);b.setAttribute('aria-pressed',k==S.durum);b.onclick=()=>{S.durum=k;degis()};return b});
   const h=el('button','','Düşük hacimliler de');h.setAttribute('aria-pressed',S.kucuk);h.onclick=()=>{S.kucuk=!S.kucuk;degis()};
@@ -155,7 +165,8 @@ function kart(s){
   if(s.durdu.length)b.append(el('div','uyari kirmizi',`${s.durdu.map(borsaAd).join(', ')} son 7 günde bu coinde yatırma ya da çekmeyi durdurduğunu duyurdu. Sürüyorsa fiyat yanıltıcı olabilir.`));
   if(s.ince)b.append(el('div','uyari',s.kayma==null?'Tahta çok ince: 1.000 USDT’lik alımı bile karşılamıyor. Uzak durun.':`Tahta ince: 1.000 USDT’lik alım fiyatı ${oran(s.kayma)} yukarı iter.`));
   b.onclick=()=>{S.acik=acik?null:id;ciz();document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})};
-  a.append(b);
+  const y=el('button','yildiz',F.includes(s.coin)?'★':'☆');y.setAttribute('aria-pressed',F.includes(s.coin));y.setAttribute('aria-label',s.coin+' favori');y.onclick=()=>favori(s.coin);
+  a.append(b,y);
   if(acik){const x=el('div','detay');x.append(grafik(s),okumaBolumu(s),haberBolumu(s));
     if(v)x.append(el('p','',`${s.tetik?'Neden: ':'Bekleniyor: '}${v.neden}${s.yas?` (${s.yas} mum önce)`:''}.`),el('p','',`Komisyon sonrası kazanç/risk (Hedef 1): ${v.oran.toFixed(1).replace('.',',')}`));
     const r=s.gecmis.r;x.append(el('p',r<0?'kotu':'soluk',`Geçmiş testi (${s.dilim}): ${s.gecmis.islem} işlemde, riske atılan her 100 USDT için ortalama ${r<0?'−':'+'}${Math.abs(r*100).toFixed(0)} USDT.${r<=0?' Bu kural bu dilimde kâr ettirmemiş.':s.gecmis.islem<200?' İşlem sayısı az, sonuç şans olabilir.':''}`));
@@ -165,19 +176,38 @@ function kart(s){
     a.append(x)}
   return a;
 }
+function botKarti(){
+  const k=veri.bot,e=$('bot');e.hidden=!k?.baslangic;if(e.hidden)return;
+  const sa=Math.floor((Date.now()-k.baslangic)/36e5),g=el('div');
+  for(const [ad,d,c] of [['Kayıt süresi',`${Math.floor(sa/24)} gün ${sa%24} sa`],['Açık',k.acik],['Toplam',k.toplam],['Ortalama',k.r==null?'yok':yuzUsdt(k.r),k.r==null?'':k.r<0?'kotu':'iyi']]){const x=el('span','',ad);x.append(el('b',c||'',d));g.append(x)}
+  e.replaceChildren(g,el('p','',k.biten?`Biten ${k.biten} sinyalin %${Math.round(100*k.karli/k.biten)} kadarı kârlı. Ortalama, riske atılan her 100 USDT içindir.`:'Henüz biten sinyal yok.'));
+}
+function takvim(){
+  const a=el('article','karne'),G=Object.fromEntries(veri.gunler.map(g=>[g.gun,g])),t=el('div','takvim');
+  const iso=d=>d.toISOString().slice(0,10),bugun=iso(new Date(Date.now()+108e5)),d=new Date(bugun+'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7-28);
+  for(const x of ['Pt','Sa','Ça','Pe','Cu','Ct','Pz'])t.append(el('span','',x));
+  for(let i=0;i<35;i++,d.setUTCDate(d.getUTCDate()+1)){
+    const k=iso(d),g=G[k],r=g&&Math.round(g.r*100),c=el('div',(g?r<0?'g-kotu':r>0?'g-iyi':'':'')+(k==bugun?' bugun':''),d.getUTCDate());
+    if(g)c.append(el('b','',(r<0?'−':r>0?'+':'')+Math.abs(r)),`${g.biten} iş.`);
+    t.append(c);
+  }
+  a.append(el('div','coin','Günlük takvim'),t,el('div','soluk','Büyük sayı, o gün biten işlemlerde riske atılan her 100 USDT için ortalama sonuçtur. Altında biten işlem sayısı yazar. Son 5 hafta, Türkiye saati.'));
+  return a;
+}
 function ciz(){
-  if(!veri)return;dugmeler();if(S.profil=='karne')return karne();
+  if(!veri)return;dugmeler();botKarti();if(S.profil=='karne')return karne();
   $('ozet').textContent=`${veri.parite.toLocaleString('tr-TR')} USDT paritesi, ${veri.coin.toLocaleString('tr-TR')} farklı coin`;
-  const r=veri.satirlar;
-  $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',$('ara').value?'Bu aramayla eşleşen sonuç yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
-  $('alt').textContent=[veri.toplam>r.length?`En iyi ${r.length} sonuç gösteriliyor (toplam ${veri.toplam}).`:'',veri.gizli?`Günlük hacmi $1 milyonun altındaki ${veri.gizli} coin gizli.`:''].join(' ');
+  const r=veri.satirlar,arama=$('ara').value.trim(),fav=S.gorunum=='favori'&&!arama,yok=fav?F.filter(c=>!r.some(s=>s.coin==c)):[];
+  $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',arama?'Bu aramayla eşleşen sonuç yok.':fav&&!F.length?'Henüz favoriniz yok. Coin adının yanındaki yıldıza basın.':fav?'Favorilerinizin güncel analizi henüz yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
+  $('alt').textContent=[yok.length&&r.length?`Güncel analizi olmayan favoriler: ${yok.join(', ')}.`:'',veri.toplam>r.length?`İlk ${r.length} sonuç gösteriliyor (toplam ${veri.toplam}).`:'',veri.gizli&&!fav?`Günlük hacmi $1 milyonun altındaki ${veri.gizli} coin gizli.`:''].join(' ');
   $('kapsam').replaceChildren(...veri.borsalar.map(b=>{const k=el('div','dok');k.append(el('span','',borsaAd(b.ad)),el('span',b.hata?'kotu':'iyi',b.hata||`${b.parite} parite`));return k}),el('p','','Güncel analiz edilen coin sayısı:'),...['1 dk','5 dk','15 dk','1 saat','4 saat','günlük'].map(d=>{const k=el('div','dok');k.append(el('span','',d),el('span','',`${veri.kapsam[d]} / ${veri.coin}`));return k}));
 }
 const yuzUsdt=r=>(r<0?'−':'+')+Math.abs(r*100).toFixed(0)+' USDT';
 const SONUC={hedef:['Hedef 1','guclu'],stop:['Stop','uygun_degil'],sure:['Süre doldu','takip']};
 function karne(){
   $('ozet').textContent=veri.baslangic?'Kayıt başlangıcı: '+new Date(veri.baslangic).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Henüz kayıt yok';
-  const o=[];
+  const o=[takvim()];
   if(!veri.kalici)o.push(el('div','uyari','Kalıcı disk bağlı değil: sunucu yeniden kurulduğunda karne silinir.'));
   for(const p of ['scalp','gunici','swing']){
     const a=el('article','karne');a.append(el('div','coin',`${VADE[p]}: ${PROFIL[p][0]}`));
@@ -205,7 +235,9 @@ function karne(){
 async function getir(){
   const n=++no;
   try{
-    const q=new URLSearchParams({profil:S.profil,durum:$('ara').value.trim()?'':S.durum,ara:$('ara').value.trim(),hacim:S.kucuk?0:1e6});
+    const ara=$('ara').value.trim(),g=ara?'sinyal':S.gorunum,sinyal=g=='sinyal';
+    const q=new URLSearchParams({profil:S.profil,durum:ara||!sinyal?'':S.durum,ara,hacim:sinyal&&S.kucuk?0:1e6});
+    if(g=='favori')q.set('coinler',F.join(','));else if(!sinyal)q.set('sirala',g);
     const r=await fetch(S.profil=='karne'?'/api/karne':'/api/liste?'+q,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;
     const j=await r.json();if(n!=no)return;veri=j;son=Date.now();ciz();
   }catch{if(n==no&&!veri)$('liste').replaceChildren(el('div','bos','Sunucuya ulaşılamıyor. Yeniden deneniyor.'))}

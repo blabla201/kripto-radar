@@ -133,3 +133,16 @@ def test_tahtasi_olculmemis_ya_da_ince_coin_kaydedilmez():
         m = dolu_motor(); m.karne = Karne(":memory:"); m.pazarlar[0].kayma = x
         m.sinyalleri_kaydet()
         assert not m.karne.acik()
+
+
+def test_gunluk_takvim_ve_ozet():
+    k = Karne(":memory:")
+    assert k.durum()["toplam"] == 0 and k.gunler() == []
+    gece = 1798232400000  # 25.12.2026 21:00 UTC = 26 Aralık 00:00 Türkiye
+    for i, (ts, cikis) in enumerate(((gece - 1, 98), (gece, 104), (gece + 5, 98))):
+        ac(k, sinyal=i, sembol=f"C{i}/USDT"); k._kapat(k.acik()[0], "x", cikis, ts)
+    ac(k, sinyal=9)
+    g = k.gunler()
+    assert [(x["gun"], x["biten"], x["karli"]) for x in g] == [("2026-12-25", 1, 0), ("2026-12-26", 2, 1)]
+    d = k.durum()
+    assert (d["toplam"], d["acik"], d["biten"], d["karli"]) == (4, 1, 3, 1)
