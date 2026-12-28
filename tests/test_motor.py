@@ -124,3 +124,9 @@ def test_binance_hisseleri():
     assert k == {"GOOGL", "COIN", "AAPL", "QQQ", "CRCL"}
     assert binance_hissesi("GOOGLB", k, set()) and binance_hissesi("CRCLB", k, set())
     assert not binance_hissesi("BNB", k, set()) and not binance_hissesi("COINB", k, {"COINB"})
+
+
+def test_liste_karne_sonucunu_tasir():
+    m = dolu_motor()
+    m.karne = type("K", (), {"ozet": lambda s: [dict(profil="scalp", dilim="5 dk", biten=349, karli=98, r=-.29, acik=5, gecmis={})]})()
+    assert m.liste("gunici", [], "", 0)["karne"] == {"5 dk": dict(biten=349, karli=98, r=-.29)}

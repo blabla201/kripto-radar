@@ -39,7 +39,7 @@ article{border-top:1px solid var(--cizgi)}
 .sev{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px;background:var(--yuzey);border-radius:12px;padding:12px}
 .sev span{display:block;font-size:13px;color:var(--soluk)}
 .sev b{font-size:18px;margin-right:6px}.sev small{font-size:14px;white-space:nowrap}
-.okuma{margin:14px 0}.okuma h3{font-size:16px;margin:0 0 6px}.okuma a{color:#8ab4f8;overflow-wrap:anywhere}.okuma small{display:block}.okuma .dok span:last-child{text-align:right}.grf{margin-top:10px}.uyari.kirmizi{color:#ff7b72;font-weight:600}.eylem{margin-top:12px;font-size:15px;font-weight:600}.bekle{color:#e3bd63}.oldu{color:#62c46d}.uyari{margin-top:8px;font-size:14px;color:#d9b768}
+.okuma{margin:14px 0}.okuma h3{font-size:16px;margin:0 0 6px}.okuma a{color:#8ab4f8;overflow-wrap:anywhere}.okuma small{display:block}.okuma .dok span:last-child{text-align:right}.grf{margin-top:10px}.uyari.kirmizi{color:#ff7b72;font-weight:600}.karnesatir{margin-top:10px}.eylem{margin-top:12px;font-size:15px;font-weight:600}.bekle{color:#e3bd63}.oldu{color:#62c46d}.uyari{margin-top:8px;font-size:14px;color:#d9b768}
 .detay{padding:0 0 18px;font-size:15px}
 .detay svg{width:100%;height:150px;display:block;margin:4px 0 12px}
 .detay p{margin:8px 0}
@@ -62,15 +62,15 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <details><summary>Borsalar ve tarama kapsamı</summary><div id="kapsam"></div></details>
 <details><summary>Puan ve seviyeler ne anlama geliyor?</summary>
 <p>Puan, sayılan teknik koşulların toplamıdır. Kazanma ihtimali değildir: 90 puan "yüzde 90 kazanır" demek değildir.</p>
-<p><b>Alım:</b> yeşil "Güçlü aday"da kırılımın kapandığı fiyat. Diğerlerinde, hacimli bir kapanışla aşılması gereken seviye. <b>Stop:</b> planın bozulduğu fiyat. <b>Hedef 1 ve 2:</b> stopa olan mesafenin 2 ve 3 katı.</p>
+<p><b>Alım:</b> kırılım olduysa mumun kapandığı fiyat. Diğerlerinde, hacimli bir kapanışla aşılması gereken seviye. <b>Stop:</b> planın bozulduğu fiyat. <b>Hedef 1 ve 2:</b> stopa olan mesafenin 2 ve 3 katı.</p>
 <p>Bu panel emir göndermez ve yatırım tavsiyesi değildir.</p></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Güçlü adayların gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
+const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Kırılım sinyallerinin gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
 const VADE={scalp:'Kısa vade',gunici:'Kısa vade',swing:'Uzun vade'};
-const ETIKET={guclu:'Güçlü aday',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
+const ETIKET={guclu:'Kırılım oldu',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
 const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
 let S={profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
 try{Object.assign(S,JSON.parse(localStorage.radar||'{}'),{acik:null})}catch{}
@@ -132,15 +132,23 @@ function durumSatiri(s){
   if(s.durum!='guclu')return null; // nedeni uyarı satırında yazıyor
   return ['oldu','Kırılım gerçekleşti. '+(Math.abs(f)<.05?'Fiyat alım seviyesinde.':`Fiyat alımın ${u} ${f>0?'altında':'üstünde'}.`)];
 }
+const YETER=30; // bundan az biten işlemde yüzde gösterilmez
+function karneBilgi(s){
+  const k=veri.karne[s.dilim];
+  if(!k||k.biten<YETER)return {etiket:'Kayıt az',sinif:'takip',satir:`Karne: ${DILIM[s.dilim]} sinyallerinden ${k&&k.biten?`yalnız ${k.biten} tanesi`:'henüz hiçbiri'} sonuçlan${k&&k.biten?'dı':'madı'}. Başarısı bilinmiyor.`};
+  const y=Math.round(100*k.karli/k.biten),r=Math.round(k.r*100);
+  return {etiket:`%${y} kârlı`,sinif:r<0?'uygun_degil':r>0?'guclu':'takip',satir:`Karne: ${DILIM[s.dilim]} sinyallerinin %${y} kadarı kârlı bitti (${k.biten} işlem). Riske atılan her 100 USDT için ortalama ${r<0?'−':r>0?'+':''}${Math.abs(r)} USDT.`};
+}
 function kart(s){
   const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
-  const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,el('span','etiket '+s.durum,ETIKET[s.durum]));
+  const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,s.durum=='guclu'?el('span','etiket '+karneBilgi(s).sinif,karneBilgi(s).etiket):el('span','etiket '+s.durum,ETIKET[s.durum]));
   const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
   const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',`${VADE[S.profil]}, ${s.dilim}`));
   b.append(u,m,d);
   const v=s.seviye;
   const dr=durumSatiri(s);if(dr)b.append(el('div','eylem '+dr[0],dr[1]));
   if(v){const g=el('div','sev');for(const [ad,p,c] of [[s.tetik?'Alım':'Alım (üstünde)',v.alim],['Stop',v.stop,'kotu'],['Hedef 1',v.hedef1,'iyi'],['Hedef 2',v.hedef2,'iyi']]){const k=el('div');k.append(el('span','',ad),el('b','',say(p)));if(c)k.append(el('small',c,yuz((p/v.alim-1)*100)));g.append(k)}b.append(g)}
+  if(s.durum=='guclu'||s.durum=='kirilim'){const k=karneBilgi(s);b.append(el('div','karnesatir'+(k.sinif=='uygun_degil'?' kotu':k.sinif=='guclu'?' iyi':' soluk'),k.satir))}
   if(s.uyari&&(s.tetik||!v))b.append(el('div','uyari',s.uyari));
   if(s.okuma)b.append(el('div','soluk grf','Grafik: '+s.okuma.genel+(s.okuma.sekil.length?', '+s.okuma.sekil.map(q=>q.ad.replace(/ \(.*/,'').toLocaleLowerCase('tr-TR')).join(', '):'')+(s.haber.length?`. ${s.haber.length} haber`:'')));
   if(s.kalkan.length)b.append(el('div','uyari kirmizi',`${s.kalkan.map(borsaAd).join(', ')} bu coini kaldıracağını duyurdu. Uzak durun.`));
@@ -183,7 +191,7 @@ function karne(){
   }
   o.push(el('p','soluk','Tutarlar, riske atılan her 100 USDT için işlem başına ortalama net sonuçtur (komisyon düşülmüş). Günlük hacmi $1 milyonun üstündeki coinler kaydedilir.'));
   const l=el('article','karne');l.append(el('div','coin','Son sinyaller'));
-  if(!veri.son.length)l.append(el('div','bos','İlk güçlü aday çıkınca burada görünecek.'));
+  if(!veri.son.length)l.append(el('div','bos','İlk kırılım sinyali çıkınca burada görünecek.'));
   for(const s of veri.son){
     const [ad,c]=SONUC[s.sonuc]||['Açık','acik'],u=el('div','satir');u.style.marginTop='14px';
     const sol=el('span');sol.append(el('b','',s.coin+' '),el('span','soluk',`${VADE[s.profil]}, ${s.dilim}`));

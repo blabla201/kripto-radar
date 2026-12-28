@@ -413,7 +413,8 @@ class Motor:
         sayi = Counter(s["durum"] for s in gorunen)
         secilen = [s for s in gorunen if not durum or s["durum"] in durum]
         secilen.sort(key=lambda s: (s["coin"].upper() != ara, SIRA[s["durum"]], -s["puan"], -s["hacim"]))
-        return dict(satirlar=secilen[:n], toplam=len(secilen), sayi=sayi, gizli=len(hepsi) - len(gorunen), **self.ozet())
+        return dict(satirlar=secilen[:n], toplam=len(secilen), sayi=sayi, gizli=len(hepsi) - len(gorunen),
+                    karne={k["dilim"]: {a: k[a] for a in ("biten", "karli", "r")} for k in self.karne.ozet()} if self.karne else {}, **self.ozet())
 
     def ozet(self):
         simdi, kapsam = ms(), {}

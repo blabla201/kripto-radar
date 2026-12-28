@@ -1,4 +1,4 @@
-"""Sinyal karnesi: her güçlü adayın hedefe mi stopa mı gittiğini kaydeder. Emir göndermez."""
+"""Sinyal karnesi: her kırılım sinyalinin hedefe mi stopa mı gittiğini kaydeder. Emir göndermez."""
 import sqlite3
 from pathlib import Path
 

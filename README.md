@@ -60,7 +60,7 @@ OKX ve KuCoin duyuruları ile CoinDesk ve Cointelegraph başlıkları 10 dakikad
 R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte örnek az, 2026 sonucu eksidir.
 
 ## Karne
-Panelin Karne sekmesi, günlük hacmi $1 milyonun üstündeki her "Güçlü aday"ı ilk görüldüğü anki fiyattan kaydeder ve
+Panelin Karne sekmesi, günlük hacmi $1 milyonun üstündeki her kırılım sinyalini ilk görüldüğü anki fiyattan kaydeder ve
 stop, Hedef 1 ya da 48 mum sonunda kapatır. Kayıtlar `state/karne.db` dosyasındadır; `KAYIT_KLASORU` ile değiştirilir.
 Railway'de kayıtların silinmemesi için servise `/data` yolunda bir Volume bağlayın.
 
