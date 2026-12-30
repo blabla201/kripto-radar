@@ -78,6 +78,12 @@ def binance_hissesi(coin, kodlar, kriptolar):
     return coin.endswith("B") and coin[:-1] in kodlar and coin not in kriptolar
 
 
+def kacak_hisse(coin, kodlar, isaretliler):
+    """Bu borsada işaretsiz kalmış hisse tokenı: kod + X başka borsada hisse işaretliyse, kod + ON her durumda."""
+    x = re.fullmatch(r"(\w{2,}?)(ON|X)", coin)
+    return bool(x) and x[1] in kodlar and (coin in isaretliler or x[2] == "ON" and len(x[1]) >= 3)
+
+
 def esle(tickerlar):
     """{borsa: {sembol: ticker}} -> analiz edilecek pazarlar (coin başına en hacimli borsa)."""
     adaylar = {}
@@ -249,8 +255,9 @@ class Motor:
             return
         eski = {(p.borsa, p.sembol): p for p in self.pazarlar}
         tick = {b: self.ticker[b] for b in aktif}
+        kodlar, isaretliler = hisse_kodlari(self.isaretli), set().union(*self.isaretli.values())
+        tick = {b: {s: t for s, t in ts.items() if not kacak_hisse(s.split("/")[0], kodlar, isaretliler)} for b, ts in tick.items()}
         if "binance" in tick:
-            kodlar = hisse_kodlari(self.isaretli)
             kripto = {s.split("/")[0] for b, t in tick.items() if b != "binance" for s in t}
             tick["binance"] = {s: t for s, t in tick["binance"].items() if not binance_hissesi(s.split("/")[0], kodlar, kripto)}
         yeni = esle(tick)

@@ -63,6 +63,9 @@ R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmi�
 Karttaki "Sanal al", 1.000 sanal USDT ile kendi seçimini denemeni sağlar; borsaya emir gitmez. Stop ve Hedef 1 yaklaşık 2 dakikada bir denetlenir.
 Cüzdan, tarayıcının ürettiği gizli kodla tanınır ve `karne.db` içinde durur (`tarayici/cuzdan.py`).
 
+## Deneysel sinyaller
+Kısa vadeli (1 dk - 1 saat) sinyaller panelde "Deneysel" işaretlidir ve yeşil gösterilmez; Karne ortalamaları kutuda yazar.
+
 ## Listeler
 Sinyaller dışında Favoriler (telefonda saklanır), Popüler (24 saatlik hacim), Yükselen ve Düşen listeleri vardır.
 Üstteki kart bütün kayıtların özetini, Karne sekmesindeki takvim biten işlemleri gün gün gösterir.

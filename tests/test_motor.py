@@ -141,3 +141,10 @@ def test_siralama_ve_favoriler():
     assert al(sirala="hacim") == ["B", "A", "E", "C"]
     assert al(sirala="yukselen") == ["C", "A"] and al(sirala="dusen") == ["B"]
     assert al(coinler={"D", "A"}) == ["A", "D"] and al(coinler=set()) == []
+
+
+def test_kacak_hisse():
+    from tarayici.motor import kacak_hisse
+    k, i = {"SPCX", "TER", "WMT", "TTWO", "MO"}, {"SPCXX", "XTER"}
+    assert kacak_hisse("SPCXX", k, i) and kacak_hisse("TTWOON", k, i) and kacak_hisse("TERON", k, i)
+    assert not any(kacak_hisse(c, k, i) for c in ("XTER", "WMTX", "MOON", "TON", "SPCX", "BTC"))

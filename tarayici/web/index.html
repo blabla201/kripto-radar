@@ -42,6 +42,7 @@ article{border-top:1px solid var(--cizgi)}
 .bot{background:var(--yuzey);border-radius:12px;padding:12px;margin-top:12px}.bot div{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px}.bot span{font-size:13px;color:var(--soluk)}.bot b{display:block;font-size:17px;color:#f3f5f8}.bot b.kotu{color:var(--kirmizi)}.bot b.iyi{color:var(--yesil)}.bot p{margin:8px 0 0;font-size:13px;color:var(--soluk)}
 article{position:relative}.yildiz{position:absolute;left:-10px;top:10px;width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1;color:var(--soluk)}.yildiz[aria-pressed=true]{color:#e3bd63}.kart .coin{padding-left:32px}
 .takvim{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 8px;text-align:center}.takvim>div{min-height:58px;border-radius:8px;padding:5px 0;background:var(--yuzey);font-size:12px;color:var(--soluk)}.takvim>span{font-size:12px;color:var(--soluk)}.takvim b{display:block;font-size:15px;color:#dfe3e8}.takvim .g-iyi{background:#0b2210}.takvim .g-iyi b{color:#62c46d}.takvim .g-kotu{background:#2b0f0c}.takvim .g-kotu b{color:#f0705f}.takvim .bugun{outline:1px solid #dfe3e8}
+.deney{margin-top:10px;border:1px solid #6b5525;border-radius:12px;padding:10px 12px;font-size:14px;color:#e3bd63}.notr{color:#dfe3e8}
 .sanal{padding:0 0 16px}.dgm{min-height:44px;border:1px solid var(--cizgi);background:none;border-radius:12px;padding:0 16px;font-size:15px;font-weight:600}.dgm.ana{background:#dfe3e8;color:#000;border:0}.dgm:disabled{opacity:.4}.tutar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tutar [aria-pressed=true]{border-color:#dfe3e8}.sanal p{margin:8px 0;font-size:14px}
 .okuma{margin:14px 0}.okuma h3{font-size:16px;margin:0 0 6px}.okuma a{color:#8ab4f8;overflow-wrap:anywhere}.okuma small{display:block}.okuma .dok span:last-child{text-align:right}.grf{margin-top:10px}.uyari.kirmizi{color:#ff7b72;font-weight:600}.karnesatir{margin-top:10px}.eylem{margin-top:12px;font-size:15px;font-weight:600}.bekle{color:#e3bd63}.oldu{color:#62c46d}.uyari{margin-top:8px;font-size:14px;color:#d9b768}
 .detay{padding:0 0 18px;font-size:15px}
@@ -60,6 +61,7 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <div id="aciklama" class="soluk"></div>
 <div id="not" class="uyari">İzleme aracıdır, al tavsiyesi değildir. Kurallar geçmiş sınavında güvenilir kâr göstermedi.</div>
 <div id="bot" class="bot" hidden></div>
+<div id="deney" class="deney" hidden></div>
 <div id="tarama"><div class="suz" id="gorunum"></div><div class="suz" id="durum"></div>
 <input type="search" id="ara" placeholder="Coin ara, ör. SOL ya da Solana" aria-label="Coin ara" autocapitalize="characters" autocomplete="off"></div>
 <div id="liste"></div>
@@ -76,7 +78,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Kırılım sinyallerinin gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.'],cuzdan:['Cüzdan','Sanal parayla deneme. Gerçek para ve borsa hesabı kullanılmaz.']};
 const VADE={scalp:'Kısa vade',gunici:'Kısa vade',swing:'Uzun vade'};
 const ETIKET={guclu:'Kırılım oldu',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
-const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
+const SUZ=[['guclu,kirilim','Kırılımlar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
 const GORUNUM={sinyal:['Sinyaller',''],favori:['★ Favoriler','Yıldıza bastığınız coinler. Bu telefonda saklanır.'],hacim:['Popüler','Son 24 saatte en çok işlem gören coinler.'],yukselen:['Yükselen','Son 24 saatte en çok yükselenler. Yükselmiş olması devam edeceği anlamına gelmez.'],dusen:['Düşen','Son 24 saatte en çok düşenler. Düşmüş olması ucuz olduğu anlamına gelmez.']};
 let F=[];try{const f=JSON.parse(localStorage.favori||'[]');if(Array.isArray(f))F=f.filter(x=>typeof x=='string')}catch{}
 function favori(c){F=F.includes(c)?F.filter(x=>x!=c):[...F,c].slice(-60);try{localStorage.favori=JSON.stringify(F)}catch{}S.gorunum=='favori'?getir():ciz()}
@@ -143,6 +145,12 @@ function durumSatiri(s){
   if(s.durum!='guclu')return null; // nedeni uyarı satırında yazıyor
   return ['oldu','Kırılım gerçekleşti. '+(Math.abs(f)<.05?'Fiyat alım seviyesinde.':`Fiyat alımın ${u} ${f>0?'altında':'üstünde'}.`)];
 }
+const DENEYSEL={scalp:['1 dk','5 dk'],gunici:['15 dk','1 saat']}; // kısa vade: kâr ettiği gösterilmedi
+function deneyKutusu(){
+  const l=DENEYSEL[S.profil],e=$('deney');e.hidden=!l;if(!l)return;
+  const k=l.map(d=>veri.karne[d]).filter(x=>x?.biten),n=k.reduce((a,x)=>a+x.biten,0),r=n?Math.round(100*k.reduce((a,x)=>a+x.r*x.biten,0)/n):0;
+  e.textContent=n<YETER?'Deneysel: bu kısa vadeli sinyallerin işe yarayıp yaramadığı bilinmiyor.':r<0?`Deneysel, şu ana kadar zararda: biten ${n} sinyalde riske atılan her 100 USDT için ortalama −${-r} USDT. Gerçek parayla kullanmayın.`:`Deneysel: biten ${n} sinyalin ortalaması ${r>0?'+':''}${r} USDT (riske atılan her 100 USDT için). Kalıcı kâr kanıtı değildir.`;
+}
 const YETER=30; // bundan az biten işlemde yüzde gösterilmez
 function karneBilgi(s){
   const k=veri.karne[s.dilim];
@@ -200,15 +208,16 @@ function cuzdan(){
   $('liste').replaceChildren(...o);
 }
 function kart(s){
+  const den=!!DENEYSEL[S.profil];
   const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
-  const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,s.durum=='guclu'?el('span','etiket '+karneBilgi(s).sinif,karneBilgi(s).etiket):el('span','etiket '+s.durum,ETIKET[s.durum]));
-  const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
+  const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,s.durum=='guclu'?el('span','etiket '+(den&&karneBilgi(s).sinif=='guclu'?'acik':karneBilgi(s).sinif),karneBilgi(s).etiket):den&&s.durum=='kirilim'?el('span','etiket acik','Deneysel'):el('span','etiket '+s.durum,ETIKET[s.durum]));
+  const m=el('div','satir');m.style.margin='8px 0 6px';const c=el('span','cubuk'),i=el('i');i.style.cssText=`width:${s.puan}%;background:${den?'#7d838c':renk(s.puan)}`;c.append(i);m.append(c,el('span','puan',s.puan+'/100'));
   const d=el('div','satir soluk'),dg=el('span','','24 saat: ');dg.append(el('span',s.degisim>0?'iyi':s.degisim<0?'kotu':'',yuz(s.degisim)));d.append(dg,el('span','','Fiyat '+say(s.fiyat)),el('span','',`${VADE[S.profil]}, ${s.dilim}`));
   b.append(u,m,d);
   const v=s.seviye;
-  const dr=durumSatiri(s);if(dr)b.append(el('div','eylem '+dr[0],dr[1]));
-  if(v){const g=el('div','sev');for(const [ad,p,c] of [[s.tetik?'Alım':'Alım (üstünde)',v.alim],['Stop',v.stop,'kotu'],['Hedef 1',v.hedef1,'iyi'],['Hedef 2',v.hedef2,'iyi']]){const k=el('div');k.append(el('span','',ad),el('b','',say(p)));if(c)k.append(el('small',c,yuz((p/v.alim-1)*100)));g.append(k)}b.append(g)}
-  if(s.durum=='guclu'||s.durum=='kirilim'){const k=karneBilgi(s);b.append(el('div','karnesatir'+(k.sinif=='uygun_degil'?' kotu':k.sinif=='guclu'?' iyi':' soluk'),k.satir))}
+  const dr=durumSatiri(s);if(dr)b.append(el('div','eylem '+(den?'notr':dr[0]),den?dr[1].replace(/^BEKLE: (.*?) kapanmalı\./,'Koşul oluşmadı: $1 kapanırsa kırılım sayılır.'):dr[1]));
+  if(v){const g=el('div','sev');for(const [ad,p,c] of [[s.tetik?'Alım':'Alım (üstünde)',v.alim],['Stop',v.stop,'kotu'],['Hedef 1',v.hedef1,'iyi'],['Hedef 2',v.hedef2,'iyi']]){const k=el('div');k.append(el('span','',ad),el('b','',say(p)));if(c)k.append(el('small',den&&c=='iyi'?'soluk':c,yuz((p/v.alim-1)*100)));g.append(k)}b.append(g)}
+  if(s.durum=='guclu'||s.durum=='kirilim'){const k=karneBilgi(s);b.append(el('div','karnesatir'+(k.sinif=='uygun_degil'?' kotu':k.sinif=='guclu'&&!den?' iyi':' soluk'),k.satir))}
   if(s.uyari&&(s.tetik||!v))b.append(el('div','uyari',s.uyari));
   if(s.okuma)b.append(el('div','soluk grf','Grafik: '+s.okuma.genel+(s.okuma.sekil.length?', '+s.okuma.sekil.map(q=>q.ad.replace(/ \(.*/,'').toLocaleLowerCase('tr-TR')).join(', '):'')+(s.haber.length?`. ${s.haber.length} haber`:'')));
   if(s.kalkan.length)b.append(el('div','uyari kirmizi',`${s.kalkan.map(borsaAd).join(', ')} bu coini kaldıracağını duyurdu. Uzak durun.`));
@@ -246,7 +255,7 @@ function takvim(){
   return a;
 }
 function ciz(){
-  if(!veri)return;dugmeler();if(S.profil=='cuzdan'){$('bot').hidden=true;return cuzdan()}botKarti();if(S.profil=='karne')return karne();
+  if(!veri)return;dugmeler();if(S.profil=='cuzdan'){$('bot').hidden=true;$('deney').hidden=true;return cuzdan()}botKarti();deneyKutusu();if(S.profil=='karne')return karne();
   $('ozet').textContent=`${veri.parite.toLocaleString('tr-TR')} USDT paritesi, ${veri.coin.toLocaleString('tr-TR')} farklı coin`;
   const r=veri.satirlar,arama=$('ara').value.trim(),fav=S.gorunum=='favori'&&!arama,yok=fav?F.filter(c=>!r.some(s=>s.coin==c)):[];
   $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',arama?'Bu aramayla eşleşen sonuç yok.':fav&&!F.length?'Henüz favoriniz yok. Coin adının yanındaki yıldıza basın.':fav?'Favorilerinizin güncel analizi henüz yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
