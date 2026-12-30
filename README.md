@@ -59,6 +59,10 @@ OKX ve KuCoin duyuruları ile CoinDesk ve Cointelegraph başlıkları 10 dakikad
 
 R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmiştir; günlükte örnek az, 2026 sonucu eksidir.
 
+## Sanal cüzdan
+Karttaki "Sanal al", 1.000 sanal USDT ile kendi seçimini denemeni sağlar; borsaya emir gitmez. Stop ve Hedef 1 yaklaşık 2 dakikada bir denetlenir.
+Cüzdan, tarayıcının ürettiği gizli kodla tanınır ve `karne.db` içinde durur (`tarayici/cuzdan.py`).
+
 ## Listeler
 Sinyaller dışında Favoriler (telefonda saklanır), Popüler (24 saatlik hacim), Yükselen ve Düşen listeleri vardır.
 Üstteki kart bütün kayıtların özetini, Karne sekmesindeki takvim biten işlemleri gün gün gösterir.

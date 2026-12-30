@@ -20,8 +20,8 @@ button,input{font:inherit;color:inherit}
 .ust{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .soluk{color:var(--soluk);font-size:14px}
 .kotu{color:var(--kirmizi)}.iyi{color:var(--yesil)}
-.sekme{display:grid;grid-template-columns:repeat(4,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
-.sekme button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--soluk)}
+.sekme{display:grid;grid-template-columns:repeat(5,1fr);background:var(--yuzey);border-radius:12px;padding:3px;margin:14px 0 6px}
+.sekme button{padding:0;font-size:15px;border:0;background:none;border-radius:10px;min-height:44px;font-weight:600;color:var(--soluk)}
 .sekme small{display:block;font-size:11px;font-weight:400}
 .sekme [aria-pressed=true]{background:#2c2f34;color:#fff}
 .suz{display:flex;gap:8px;overflow-x:auto;margin:10px -16px;padding:0 16px;scrollbar-width:none}
@@ -42,6 +42,7 @@ article{border-top:1px solid var(--cizgi)}
 .bot{background:var(--yuzey);border-radius:12px;padding:12px;margin-top:12px}.bot div{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px}.bot span{font-size:13px;color:var(--soluk)}.bot b{display:block;font-size:17px;color:#f3f5f8}.bot b.kotu{color:var(--kirmizi)}.bot b.iyi{color:var(--yesil)}.bot p{margin:8px 0 0;font-size:13px;color:var(--soluk)}
 article{position:relative}.yildiz{position:absolute;left:-10px;top:10px;width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1;color:var(--soluk)}.yildiz[aria-pressed=true]{color:#e3bd63}.kart .coin{padding-left:32px}
 .takvim{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 8px;text-align:center}.takvim>div{min-height:58px;border-radius:8px;padding:5px 0;background:var(--yuzey);font-size:12px;color:var(--soluk)}.takvim>span{font-size:12px;color:var(--soluk)}.takvim b{display:block;font-size:15px;color:#dfe3e8}.takvim .g-iyi{background:#0b2210}.takvim .g-iyi b{color:#62c46d}.takvim .g-kotu{background:#2b0f0c}.takvim .g-kotu b{color:#f0705f}.takvim .bugun{outline:1px solid #dfe3e8}
+.sanal{padding:0 0 16px}.dgm{min-height:44px;border:1px solid var(--cizgi);background:none;border-radius:12px;padding:0 16px;font-size:15px;font-weight:600}.dgm.ana{background:#dfe3e8;color:#000;border:0}.dgm:disabled{opacity:.4}.tutar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tutar [aria-pressed=true]{border-color:#dfe3e8}.sanal p{margin:8px 0;font-size:14px}
 .okuma{margin:14px 0}.okuma h3{font-size:16px;margin:0 0 6px}.okuma a{color:#8ab4f8;overflow-wrap:anywhere}.okuma small{display:block}.okuma .dok span:last-child{text-align:right}.grf{margin-top:10px}.uyari.kirmizi{color:#ff7b72;font-weight:600}.karnesatir{margin-top:10px}.eylem{margin-top:12px;font-size:15px;font-weight:600}.bekle{color:#e3bd63}.oldu{color:#62c46d}.uyari{margin-top:8px;font-size:14px;color:#d9b768}
 .detay{padding:0 0 18px;font-size:15px}
 .detay svg{width:100%;height:150px;display:block;margin:4px 0 12px}
@@ -72,7 +73,7 @@ details{border-top:1px solid var(--cizgi);padding:14px 0;color:var(--soluk);font
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Kırılım sinyallerinin gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.']};
+const PROFIL={scalp:['Scalp','Kısa vade: küçük hedefler, dakikalar ile birkaç saat. 1 ve 5 dakikalık sinyal, 15 dakikalık trend.'],gunici:['Gün içi','Kısa vade: saatler, en çok iki gün. 15 dakikalık ve 1 saatlik sinyal, 4 saatlik trend.'],swing:['Swing','Uzun vade: daha büyük hedefler, günler ile haftalar. 4 saatlik ve günlük sinyal, günlük trend.'],karne:['Karne','Kırılım sinyallerinin gerçek sonuçları. Hedef 1, stop ya da 48 mum sonunda kapanır.'],cuzdan:['Cüzdan','Sanal parayla deneme. Gerçek para ve borsa hesabı kullanılmaz.']};
 const VADE={scalp:'Kısa vade',gunici:'Kısa vade',swing:'Uzun vade'};
 const ETIKET={guclu:'Kırılım oldu',kirilim:'Kırılım izleniyor',takip:'Takip',uygun_degil:'Uygun değil'};
 const SUZ=[['guclu,kirilim','Adaylar'],['takip','Takip'],['uygun_degil','Uygun değil'],['','Hepsi']];
@@ -91,7 +92,7 @@ const borsaAd=b=>({okx:'OKX',kucoin:'KuCoin',gate:'Gate',mexc:'MEXC',binance:'Bi
 
 function dugmeler(){
   $('profil').replaceChildren(...Object.entries(PROFIL).map(([k,[ad]])=>{const b=el('button','',ad);if(VADE[k])b.append(el('small','',VADE[k]));b.setAttribute('aria-pressed',k==S.profil);b.onclick=()=>{S.profil=k;S.acik=null;degis()};return b}));
-  $('aciklama').textContent=PROFIL[S.profil][1];$('tarama').hidden=S.profil=='karne';if(S.profil=='karne')return;
+  $('aciklama').textContent=PROFIL[S.profil][1];const liste=!!VADE[S.profil];$('tarama').hidden=!liste;if(!liste)return;
   $('gorunum').replaceChildren(...Object.entries(GORUNUM).map(([k,[ad]])=>{const b=el('button','',ad);b.setAttribute('aria-pressed',k==S.gorunum);b.onclick=()=>{S.gorunum=k;S.acik=null;$('ara').value='';degis()};return b}));
   $('durum').hidden=S.gorunum!='sinyal';if(S.gorunum!='sinyal')$('aciklama').textContent=GORUNUM[S.gorunum][1];
   const n=veri?.sayi||{};
@@ -99,7 +100,7 @@ function dugmeler(){
   const h=el('button','','Düşük hacimliler de');h.setAttribute('aria-pressed',S.kucuk);h.onclick=()=>{S.kucuk=!S.kucuk;degis()};
   $('durum').replaceChildren(...l,h);
 }
-function degis(){sakla();veri=null;dugmeler();$('liste').replaceChildren(el('div','bos','Yükleniyor'));$('alt').textContent='';getir()}
+function degis(){sakla();veri=null;S.hata='';AL=null;dugmeler();$('liste').replaceChildren(el('div','bos','Yükleniyor'));$('alt').textContent='';getir()}
 
 function grafik(s){
   const v=s.seviye,L=v?[['Hedef 1',v.hedef1,'#4fae5a'],['Alım',v.alim,'#e6eaf0'],['Stop',v.stop,'#e8604f']]:[];
@@ -149,6 +150,55 @@ function karneBilgi(s){
   const y=Math.round(100*k.karli/k.biten),r=Math.round(k.r*100);
   return {etiket:`%${y} kârlı`,sinif:r<0?'uygun_degil':r>0?'guclu':'takip',satir:`Karne: ${DILIM[s.dilim]} sinyallerinin %${y} kadarı kârlı bitti (${k.biten} işlem). Riske atılan her 100 USDT için ortalama ${r<0?'−':r>0?'+':''}${Math.abs(r)} USDT.`};
 }
+let KOD='';try{KOD=localStorage.cuzdan||''}catch{}
+if(!/^[0-9a-f]{32}$/.test(KOD)){KOD=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.cuzdan=KOD}catch{}}
+let AL=null,W=null,mesgul=false; // AL: açık sanal alım formu
+const usdt=(x,isaret)=>(isaret?(x>0.005?'+':x<-0.005?'−':''):x<0?'−':'')+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
+async function sanalIstek(yol,govde){
+  const r=await fetch('/api/sanal'+yol,{method:govde?'POST':'GET',headers:{'X-Cuzdan':KOD,'Content-Type':'application/json'},body:govde&&JSON.stringify(govde),signal:AbortSignal.timeout(10000)});
+  const j=await r.json();if(!r.ok)throw Error(j.hata||'Sunucu yanıt vermedi.');W=j;return j;
+}
+async function sanalYap(yol,govde){
+  if(mesgul)return null;mesgul=true;
+  try{await sanalIstek(yol,govde);return ''}catch(e){return e.name=='Error'?e.message:'Yanıt gelmedi. Yeniden denemeden önce Cüzdan sekmesine bakın.'}finally{mesgul=false}
+}
+function sanalFormu(s){
+  const id=s.coin+s.borsa,x=el('div','sanal'),v=s.seviye,ac=AL?.id==id;
+  if(!ac){const b=el('button','dgm','Sanal al');b.onclick=async()=>{AL={id,tutar:100};ciz();if(!W)try{await sanalIstek('')}catch{}ciz()};x.append(b);return x}
+  if(AL.bitti){x.append(el('p','iyi',`${s.coin} sanal cüzdana eklendi. Stop ve Hedef 1'i bot izler.`));const b=el('button','dgm','Cüzdanı aç');b.onclick=()=>{AL=null;S.profil='cuzdan';degis()};x.append(b);return x}
+  if(!s.tetik)x.append(el('p','uyari','Kırılım henüz olmadı. Şimdi alırsanız sinyali beklememiş olursunuz.'));
+  const t=el('div','tutar');for(const n of [50,100,250,500]){const b=el('button','dgm',n+' USDT');b.setAttribute('aria-pressed',AL.tutar==n);b.disabled=!!W&&W.nakit<n;b.onclick=()=>{AL.tutar=n;AL.hata='';ciz()};t.append(b)}
+  const g=.001+Math.max(.0005,s.kayma||0),k=c=>AL.tutar*(c*(1-g)/(s.fiyat*(1+g))-1);
+  x.append(t,el('p','',`${say(s.fiyat)} fiyattan alınır. Stop olursa ${usdt(k(v.stop),1)}, Hedef 1'de ${usdt(k(v.hedef1),1)} (komisyon dahil, yaklaşık).`));
+  if(W)x.append(el('p','soluk','Sanal nakit: '+usdt(W.nakit)));
+  if(AL.hata)x.append(el('p','kotu',AL.hata));
+  const o=el('button','dgm ana','Sanal alımı onayla'),i=el('button','dgm','Vazgeç'),d=el('div','tutar');o.disabled=!!W&&W.nakit<AL.tutar;
+  o.onclick=async()=>{const h=await sanalYap('/al',{coin:s.coin,profil:S.profil,tutar:AL.tutar});if(h==null||!AL)return;if(h)AL.hata=h;else AL.bitti=true;ciz()};
+  i.onclick=()=>{AL=null;ciz()};d.append(o,i);x.append(d);return x;
+}
+const SANAL={hedef:['Hedef 1','guclu'],stop:['Stop','uygun_degil'],satis:['Siz sattınız','takip']};
+function cuzdan(){
+  const w=veri,kar=w.toplam-w.baslangic,o=[],renkli=x=>x>.005?'iyi':x<-.005?'kotu':'';
+  $('ozet').textContent='Sanal başlangıç: '+usdt(w.baslangic);$('alt').textContent='';
+  const b=el('div','bot'),g=el('div');for(const [ad,d,c] of [['Toplam',usdt(w.toplam)],['Kâr / zarar',usdt(kar,1),renkli(kar)],['Nakit',usdt(w.nakit)]]){const x=el('span','',ad);x.append(el('b',c||'',d.replace(' USDT','')));g.append(x)}
+  g.style.gridTemplateColumns='repeat(3,auto)';b.append(g,el('p','',(w.biten?`Biten ${w.biten} işlemin ${w.karli} tanesi kârlı. `:'Henüz biten işlem yok. ')+'Tutarlar sanal USDT, komisyon ve fiyat kayması düşülmüştür.'));o.push(b);
+  if(S.hata)o.push(el('div','uyari kirmizi',S.hata));
+  const a=el('article','karne');a.append(el('div','coin','Açık işlemler'));
+  if(!w.acik.length)a.append(el('div','bos','Açık işlem yok. Bir coin kartında "Sanal al"a basın.'));
+  for(const s of w.acik){
+    const u=el('div','satir');u.style.marginTop='16px';u.append(el('b','',s.coin),el('b',s.kar==null?'soluk':renkli(s.kar),s.kar==null?'Fiyat alınamıyor':`${usdt(s.kar,1)} (${yuz(100*s.kar/s.tutar)})`));
+    const q=el('button','dgm','Şimdi sat');q.disabled=s.fiyat==null;q.style.marginTop='8px';q.onclick=async()=>{if(!confirm(`${s.coin} güncel fiyattan sanal olarak satılsın mı?`))return;const h=await sanalYap('/sat',{id:s.id});if(h==null)return;S.hata=h;if(!h)veri=W;ciz()};
+    a.append(u,el('div','soluk',`${usdt(s.tutar)} ile alındı. Alım ${say(s.alim)}, şimdi ${s.fiyat==null?'bilinmiyor':say(s.fiyat)}`),el('div','soluk',`Stop: ${say(s.stop)}, Hedef 1: ${say(s.hedef)}. ${borsaAd(s.borsa)}, ${s.dilim}`),q);
+  }
+  o.push(a);
+  if(w.son.length){const l=el('article','karne');l.append(el('div','coin','Biten işlemler'));
+    for(const s of w.son){const [ad,c]=SANAL[s.sonuc],u=el('div','satir'),v=el('div','satir soluk');u.style.marginTop='14px';u.append(el('b','',s.coin),el('span','etiket '+c,ad));
+      v.append(el('span','',`${say(s.alim)} → ${say(s.cikis)}`),el('span',renkli(s.kar),usdt(s.kar,1)));l.append(u,v,el('div','soluk',new Date(s.kapanis_ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})))}
+    o.push(l)}
+  o.push(el('p','soluk','Bot, açık işlemleri yaklaşık 2 dakikada bir denetler. Fiyat stopa ya da Hedef 1\'e değerse sanal olarak satar. Cüzdan bu telefondaki bu tarayıcıya bağlıdır, tarayıcı verisi silinirse kaybolur.'));
+  if(w.acik.length||w.son.length){const r=el('button','dgm','Cüzdanı sıfırla');r.onclick=async()=>{if(!confirm('Bütün sanal işlemler silinip 1.000 USDT ile yeniden başlansın mı?'))return;const h=await sanalYap('/sifirla',{});if(h==null)return;S.hata=h;if(!h)veri=W;ciz()};o.push(r)}
+  $('liste').replaceChildren(...o);
+}
 function kart(s){
   const id=s.coin+s.borsa,a=el('article'),b=el('button','kart'),acik=S.acik==id;b.setAttribute('aria-expanded',acik);b.dataset.id=id;
   const u=el('div','satir');const cn=el('span','coin',s.coin);if(s.ad)cn.append(el('small','',s.ad));u.append(cn,s.durum=='guclu'?el('span','etiket '+karneBilgi(s).sinif,karneBilgi(s).etiket):el('span','etiket '+s.durum,ETIKET[s.durum]));
@@ -166,7 +216,7 @@ function kart(s){
   if(s.ince)b.append(el('div','uyari',s.kayma==null?'Tahta çok ince: 1.000 USDT’lik alımı bile karşılamıyor. Uzak durun.':`Tahta ince: 1.000 USDT’lik alım fiyatı ${oran(s.kayma)} yukarı iter.`));
   b.onclick=()=>{S.acik=acik?null:id;ciz();document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true})};
   const y=el('button','yildiz',F.includes(s.coin)?'★':'☆');y.setAttribute('aria-pressed',F.includes(s.coin));y.setAttribute('aria-label',s.coin+' favori');y.onclick=()=>favori(s.coin);
-  a.append(b,y);
+  a.append(b,y);if(v)a.append(sanalFormu(s));
   if(acik){const x=el('div','detay');x.append(grafik(s),okumaBolumu(s),haberBolumu(s));
     if(v)x.append(el('p','',`${s.tetik?'Neden: ':'Bekleniyor: '}${v.neden}${s.yas?` (${s.yas} mum önce)`:''}.`),el('p','',`Komisyon sonrası kazanç/risk (Hedef 1): ${v.oran.toFixed(1).replace('.',',')}`));
     const r=s.gecmis.r;x.append(el('p',r<0?'kotu':'soluk',`Geçmiş testi (${s.dilim}): ${s.gecmis.islem} işlemde, riske atılan her 100 USDT için ortalama ${r<0?'−':'+'}${Math.abs(r*100).toFixed(0)} USDT.${r<=0?' Bu kural bu dilimde kâr ettirmemiş.':s.gecmis.islem<200?' İşlem sayısı az, sonuç şans olabilir.':''}`));
@@ -196,7 +246,7 @@ function takvim(){
   return a;
 }
 function ciz(){
-  if(!veri)return;dugmeler();botKarti();if(S.profil=='karne')return karne();
+  if(!veri)return;dugmeler();if(S.profil=='cuzdan'){$('bot').hidden=true;return cuzdan()}botKarti();if(S.profil=='karne')return karne();
   $('ozet').textContent=`${veri.parite.toLocaleString('tr-TR')} USDT paritesi, ${veri.coin.toLocaleString('tr-TR')} farklı coin`;
   const r=veri.satirlar,arama=$('ara').value.trim(),fav=S.gorunum=='favori'&&!arama,yok=fav?F.filter(c=>!r.some(s=>s.coin==c)):[];
   $('liste').replaceChildren(...(r.length?r.map(kart):[el('div','bos',arama?'Bu aramayla eşleşen sonuç yok.':fav&&!F.length?'Henüz favoriniz yok. Coin adının yanındaki yıldıza basın.':fav?'Favorilerinizin güncel analizi henüz yok.':Object.keys(veri.sayi).length?'Şu an koşulları sağlayan coin yok. Beklemek de bir karardır.':'İlk tarama sürüyor, sonuçlar birazdan gelecek.')]));
@@ -235,6 +285,7 @@ function karne(){
 async function getir(){
   const n=++no;
   try{
+    if(S.profil=='cuzdan'){const j=await sanalIstek('');if(n!=no||mesgul)return;veri=j;son=Date.now();ciz();return saat()}
     const ara=$('ara').value.trim(),g=ara?'sinyal':S.gorunum,sinyal=g=='sinyal';
     const q=new URLSearchParams({profil:S.profil,durum:ara||!sinyal?'':S.durum,ara,hacim:sinyal&&S.kucuk?0:1e6});
     if(g=='favori')q.set('coinler',F.join(','));else if(!sinyal)q.set('sirala',g);

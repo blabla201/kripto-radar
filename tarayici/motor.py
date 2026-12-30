@@ -11,6 +11,7 @@ import ccxt
 import ccxt.async_support as ccxta
 
 from . import haber
+from .cuzdan import Red
 from .karne import dilim_sec
 from .sekil import yorumla
 from .sinyal import GECMIS, PROFIL, TF, TF_AD, Gosterge, birlestir, degerlendir, duzenle
@@ -169,8 +170,8 @@ def sonraki_isler(pazarlar, simdi, n):
 
 
 class Motor:
-    def __init__(self, borsalar=BORSALAR, karne=None):
-        self.borsalar, self.karne = borsalar, karne
+    def __init__(self, borsalar=BORSALAR, karne=None, cuzdan=None):
+        self.borsalar, self.karne, self.cuzdan = borsalar, karne, cuzdan
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
         self.haberler, self.haber_hata = [], []
         self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
@@ -332,6 +333,8 @@ class Motor:
                 sayac += 1
                 if sayac % 12 == 0:
                     await self.acik_sinyalleri_izle()
+                    if self.cuzdan:
+                        await self.acik_sinyalleri_izle(self.cuzdan)
             except Exception:  # karne arızası taramayı durdurmasın
                 log.exception("karne güncellenemedi")
 
@@ -348,21 +351,46 @@ class Motor:
                                     sinyal_ts=k["ts"] - k["yas"] * TF[d], acilis_ts=simdi, alim=t["fiyat"],
                                     stop=sv.stop, hedef=sv.hedef1, puan=k["aday"].puan)
 
-    async def acik_sinyalleri_izle(self):
+    async def acik_sinyalleri_izle(self, depo=None):
+        depo = depo or self.karne
+
         async def izle(k):
             d = dilim_sec(ms() - k["kontrol"])
-            if not d:
-                return self.karne.belirsiz(k, ms())
+            if not d and depo is self.karne:
+                return depo.belirsiz(k, ms())
+            d = d or "1d"  # sanal işlem süresizdir; uzun kesintiden sonra günlük mumla sürer
             ex = self.ex.get(k["borsa"])
             if ex:
                 try:
                     ham = await ex.fetch_ohlcv(k["sembol"], d, limit=300)
                 except Exception as e:
                     return log.debug("karne %s: %s", k["sembol"], e)
-                self.karne.isle(k, ham, d, ms())
-        acik = self.karne.acik()
+                depo.isle(k, ham, d, ms())
+        acik = depo.acik()
         for i in range(0, len(acik), 20):
             await asyncio.gather(*map(izle, acik[i:i + 20]))
+
+    # --- sanal cüzdan ---
+
+    def fiyat(self, borsa, sembol):
+        t = self.ticker.get(borsa, {}).get(sembol) if borsa in self.aktif else None
+        return t and t["fiyat"] or None
+
+    def sanal_al(self, kod, coin, profil, tutar):
+        p = next((p for p in self.pazarlar if p.coin == coin), None)
+        s = p and p.borsa in self.aktif and self.satir(p, profil)
+        if not s or not s["seviye"]:
+            raise Red("Bu coinde şu an geçerli stop ve hedef yok.")
+        if p.kayma == float("inf"):
+            raise Red("Bu coinde yeterli alıcı ve satıcı yok, alım gerçekçi olmaz.")
+        self.cuzdan.al(kod, tutar, ms(), p.coin, p.borsa, p.sembol, s["dilim"], s["fiyat"], s["seviye"]["stop"], s["seviye"]["hedef1"], p.kayma)
+
+    def sanal_sat(self, kod, no):
+        k = self.cuzdan.bul(kod, no)
+        f = self.fiyat(k["borsa"], k["sembol"])
+        if not f:
+            raise Red("Güncel fiyat alınamıyor, biraz sonra yeniden deneyin.")
+        self.cuzdan.kapat(k, "satis", f, ms())
 
     # --- panel için okuma ---
 

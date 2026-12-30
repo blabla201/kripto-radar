@@ -8,6 +8,7 @@ from pathlib import Path
 
 from aiohttp import web
 
+from .cuzdan import Cuzdan, Red
 from .karne import Karne
 from .kontrol import denetle
 from .motor import SIRA, Motor
@@ -48,6 +49,30 @@ def uygulama(motor, tara=True):
                 son_denetim.update(sonuc=await denetle(motor.karne.rapor(100_000)["son"], simdi), simdi=simdi, t=time.time())
         return web.json_response({k: son_denetim[k] for k in ("simdi", "sonuc")}, headers={"Cache-Control": "no-store"})
 
+    async def sanal(istek):
+        kod, islem = istek.headers.get("X-Cuzdan", ""), istek.match_info.get("islem")
+        try:
+            if islem:
+                try:
+                    v = await istek.json()
+                except ValueError:
+                    v = None
+                if not isinstance(v, dict):
+                    raise Red("İstek okunamadı.")
+                if islem == "al":
+                    if v.get("profil") not in PROFIL:
+                        raise Red("Bilinmeyen profil.")
+                    motor.sanal_al(kod, v.get("coin"), v["profil"], v.get("tutar"))
+                elif islem == "sat":
+                    if type(v.get("id")) is not int or not 0 < v["id"] < 2**63:
+                        raise Red("Bu işlem açık değil.")
+                    motor.sanal_sat(kod, v["id"])
+                else:
+                    motor.cuzdan.sifirla(kod)
+            return web.json_response(motor.cuzdan.rapor(kod, motor.fiyat), headers={"Cache-Control": "no-store"})
+        except Red as e:
+            return web.json_response({"hata": str(e)}, status=400)
+
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())
         gorev.add_done_callback(tarama_bitti)
@@ -60,6 +85,9 @@ def uygulama(motor, tara=True):
     app.router.add_get("/api/liste", liste)
     app.router.add_get("/api/karne", karne)
     app.router.add_get("/api/denetim", denetim)
+    if motor.cuzdan:
+        app.router.add_get("/api/sanal", sanal)
+        app.router.add_post("/api/sanal/{islem:al|sat|sifirla}", sanal)
     app.router.add_static("/", WEB)
     if tara:
         app.cleanup_ctx.append(tarama)
@@ -94,7 +122,7 @@ def main():
     klasor, kalici = kayit_yeri(os.environ, os.path.ismount)
     logging.info("karne: %s (%s)", klasor / "karne.db", "kalıcı" if kalici else "GEÇİCİ, disk bulunamadı")
     kayit = Karne(klasor / "karne.db", kalici)
-    web.run_app(uygulama(Motor(karne=kayit)), host=os.environ.get("ADRES", "0.0.0.0"), port=int(os.environ.get("PORT", 8080)))
+    web.run_app(uygulama(Motor(karne=kayit, cuzdan=Cuzdan(kayit.db))), host=os.environ.get("ADRES", "0.0.0.0"), port=int(os.environ.get("PORT", 8080)))
 
 
 if __name__ == "__main__":
