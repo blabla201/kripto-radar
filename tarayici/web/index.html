@@ -82,10 +82,10 @@ const SUZ=[['guclu,kirilim','Kırılımlar'],['takip','Takip'],['uygun_degil','U
 const GORUNUM={sinyal:['Sinyaller',''],favori:['★ Favoriler','Yıldıza bastığınız coinler. Bu telefonda saklanır.'],hacim:['Popüler','Son 24 saatte en çok işlem gören coinler.'],yukselen:['Yükselen','Son 24 saatte en çok yükselenler. Yükselmiş olması devam edeceği anlamına gelmez.'],dusen:['Düşen','Son 24 saatte en çok düşenler. Düşmüş olması ucuz olduğu anlamına gelmez.']};
 let F=[];try{const f=JSON.parse(localStorage.favori||'[]');if(Array.isArray(f))F=f.filter(x=>typeof x=='string')}catch{}
 function favori(c){F=F.includes(c)?F.filter(x=>x!=c):[...F,c].slice(-60);try{localStorage.favori=JSON.stringify(F)}catch{}S.gorunum=='favori'?getir():ciz()}
-let S={gorunum:'sinyal',profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null},no=0,son=0,veri=null;
+let S={gorunum:'sinyal',profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null,kimin:'bot'},no=0,son=0,veri=null;
 try{Object.assign(S,JSON.parse(localStorage.radar||'{}'),{acik:null})}catch{}
-if(!GORUNUM[S.gorunum])S.gorunum='sinyal';
-const sakla=()=>{try{localStorage.radar=JSON.stringify({gorunum:S.gorunum,profil:S.profil,durum:S.durum,kucuk:S.kucuk})}catch{}};
+if(!GORUNUM[S.gorunum])S.gorunum='sinyal';if(S.kimin!='ben')S.kimin='bot';
+const sakla=()=>{try{localStorage.radar=JSON.stringify({gorunum:S.gorunum,profil:S.profil,durum:S.durum,kucuk:S.kucuk,kimin:S.kimin})}catch{}};
 const say=(x,b=x<1?4:5)=>x.toLocaleString('tr-TR',{maximumSignificantDigits:Math.max(b,Math.ceil(Math.log10(Math.abs(x)+1)))});
 const yuz=x=>x==null?'veri yok':(x>0?'+':x<0?'−':'')+'%'+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const para=x=>'$'+(x>=1e9?(x/1e9).toFixed(1)+' mr':x>=1e6?(x/1e6).toFixed(1)+' mn':Math.round(x/1e3)+' bin').replace('.',',');
@@ -173,7 +173,7 @@ async function sanalYap(yol,govde){
 function sanalFormu(s){
   const id=s.coin+s.borsa,x=el('div','sanal'),v=s.seviye,ac=AL?.id==id;
   if(!ac){const b=el('button','dgm','Sanal al');b.onclick=async()=>{AL={id,tutar:100};ciz();if(!W)try{await sanalIstek('')}catch{}ciz()};x.append(b);return x}
-  if(AL.bitti){x.append(el('p','iyi',`${s.coin} sanal cüzdana eklendi. Stop ve Hedef 1'i bot izler.`));const b=el('button','dgm','Cüzdanı aç');b.onclick=()=>{AL=null;S.profil='cuzdan';degis()};x.append(b);return x}
+  if(AL.bitti){x.append(el('p','iyi',`${s.coin} sanal cüzdana eklendi. Stop ve Hedef 1'i bot izler.`));const b=el('button','dgm','Cüzdanı aç');b.onclick=()=>{AL=null;S.profil='cuzdan';S.kimin='ben';degis()};x.append(b);return x}
   if(!s.tetik)x.append(el('p','uyari','Kırılım henüz olmadı. Şimdi alırsanız sinyali beklememiş olursunuz.'));
   const t=el('div','tutar');for(const n of [50,100,250,500]){const b=el('button','dgm',n+' USDT');b.setAttribute('aria-pressed',AL.tutar==n);b.disabled=!!W&&W.nakit<n;b.onclick=()=>{AL.tutar=n;AL.hata='';ciz()};t.append(b)}
   const g=.001+Math.max(.0005,s.kayma||0),k=c=>AL.tutar*(c*(1-g)/(s.fiyat*(1+g))-1);
@@ -185,24 +185,42 @@ function sanalFormu(s){
   i.onclick=()=>{AL=null;ciz()};d.append(o,i);x.append(d);return x;
 }
 const SANAL={hedef:['Hedef 1','guclu'],stop:['Stop','uygun_degil'],satis:['Siz sattınız','takip']};
+function kiminSec(){
+  const t=el('div','tutar');for(const [k,ad] of [['bot','Botun cüzdanı'],['ben','Benim cüzdanım']]){const b=el('button','dgm',ad);b.setAttribute('aria-pressed',k==S.kimin);b.onclick=()=>{if(S.kimin!=k){S.kimin=k;degis()}};t.append(b)}
+  return t;
+}
+function paraGrafigi(w){
+  const n=[{gun:'Başlangıç',toplam:w.baslangic,btc:w.baslangic},...w.gunler],a=el('article','karne'),tum=n.flatMap(g=>[g.toplam,g.btc]);
+  const pay=Math.max(5,(Math.max(...tum)-Math.min(...tum))*.1),en=Math.min(...tum)-pay,ust=Math.max(...tum)+pay,X=i=>4+i*312/Math.max(1,n.length-1),Y=v=>130-(v-en)/(ust-en)*120;
+  const yap=(t,o)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in o)e.setAttribute(k,o[k]);return e};
+  const g=yap('svg',{viewBox:'0 0 320 140',width:'100%',role:'img','aria-label':'Botun sanal parası ve Bitcoin alıp bekleme karşılaştırması'});g.style.marginTop='12px';
+  g.append(yap('line',{x1:4,x2:316,y1:Y(w.baslangic),y2:Y(w.baslangic),stroke:'#4a5058','stroke-dasharray':'3 4'}));
+  for(const [k,r] of [['btc','#a0a6ae'],['toplam','#6aa5ff']]){g.append(yap('polyline',{points:n.map((v,i)=>X(i)+','+Y(v[k])).join(' '),fill:'none',stroke:r,'stroke-width':2,'stroke-linejoin':'round'}),yap('circle',{cx:X(n.length-1),cy:Y(n.at(-1)[k]),r:3.5,fill:r}))}
+  a.append(el('div','coin','Para grafiği'),g);
+  for(const [ad,d,r] of [['Bot',w.toplam,'#6aa5ff'],['Bitcoin alıp bekleseydi',w.btc,'#a0a6ae']]){const u=el('div','satir'),s=el('span'),i=el('span','','● ');i.style.color=r;s.append(i,ad);u.append(s,el('b','',d==null?'Fiyat yok':usdt(d)));a.append(u)}
+  a.append(el('div','soluk','Kesikli çizgi başlangıçtaki 1.000 USDT. Her gün için bir nokta, Türkiye saati.'));return a;
+}
 function cuzdan(){
-  const w=veri,kar=w.toplam-w.baslangic,o=[],renkli=x=>x>.005?'iyi':x<-.005?'kotu':'';
+  const w=veri,bot=S.kimin=='bot',kar=w.toplam-w.baslangic,o=[kiminSec()],renkli=x=>x>.005?'iyi':x<-.005?'kotu':'';
   $('ozet').textContent='Sanal başlangıç: '+usdt(w.baslangic);$('alt').textContent='';
   const b=el('div','bot'),g=el('div');for(const [ad,d,c] of [['Toplam',usdt(w.toplam)],['Kâr / zarar',usdt(kar,1),renkli(kar)],['Nakit',usdt(w.nakit)]]){const x=el('span','',ad);x.append(el('b',c||'',d.replace(' USDT','')));g.append(x)}
   g.style.gridTemplateColumns='repeat(3,auto)';b.append(g,el('p','',(w.biten?`Biten ${w.biten} işlemin ${w.karli} tanesi kârlı. `:'Henüz biten işlem yok. ')+'Tutarlar sanal USDT, komisyon ve fiyat kayması düşülmüştür.'));o.push(b);
+  if(bot&&!w.acilis){o.push(el('div','bos','Bot fiyatları bekliyor, birazdan başlayacak.'));return $('liste').replaceChildren(...o)}
+  if(bot)o.push(paraGrafigi(w));
   if(S.hata)o.push(el('div','uyari kirmizi',S.hata));
   const a=el('article','karne');a.append(el('div','coin','Açık işlemler'));
-  if(!w.acik.length)a.append(el('div','bos','Açık işlem yok. Bir coin kartında "Sanal al"a basın.'));
+  if(!w.acik.length)a.append(el('div','bos',bot?'Açık işlem yok. Bot uygun bir kırılım bekliyor.':'Açık işlem yok. Bir coin kartında "Sanal al"a basın.'));
   for(const s of w.acik){
     const u=el('div','satir');u.style.marginTop='16px';u.append(el('b','',s.coin),el('b',s.kar==null?'soluk':renkli(s.kar),s.kar==null?'Fiyat alınamıyor':`${usdt(s.kar,1)} (${yuz(100*s.kar/s.tutar)})`));
     const q=el('button','dgm','Şimdi sat');q.disabled=s.fiyat==null;q.style.marginTop='8px';q.onclick=async()=>{if(!confirm(`${s.coin} güncel fiyattan sanal olarak satılsın mı?`))return;const h=await sanalYap('/sat',{id:s.id});if(h==null)return;S.hata=h;if(!h)veri=W;ciz()};
-    a.append(u,el('div','soluk',`${usdt(s.tutar)} ile alındı. Alım ${say(s.alim)}, şimdi ${s.fiyat==null?'bilinmiyor':say(s.fiyat)}`),el('div','soluk',`Stop: ${say(s.stop)}, Hedef 1: ${say(s.hedef)}. ${borsaAd(s.borsa)}, ${s.dilim}`),q);
+    a.append(u,el('div','soluk',`${usdt(s.tutar)} ile alındı. Alım ${say(s.alim)}, şimdi ${s.fiyat==null?'bilinmiyor':say(s.fiyat)}`),el('div','soluk',`Stop: ${say(s.stop)}, Hedef 1: ${say(s.hedef)}. ${borsaAd(s.borsa)}, ${s.dilim}`));if(!bot)a.append(q);
   }
   o.push(a);
   if(w.son.length){const l=el('article','karne');l.append(el('div','coin','Biten işlemler'));
     for(const s of w.son){const [ad,c]=SANAL[s.sonuc],u=el('div','satir'),v=el('div','satir soluk');u.style.marginTop='14px';u.append(el('b','',s.coin),el('span','etiket '+c,ad));
       v.append(el('span','',`${say(s.alim)} → ${say(s.cikis)}`),el('span',renkli(s.kar),usdt(s.kar,1)));l.append(u,v,el('div','soluk',new Date(s.kapanis_ts).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})))}
     o.push(l)}
+  if(bot){o.push(el('p','soluk',`Bot kendisi alır ve satar, borsaya emir gitmez. Gün içi ve Swing kırılımlarını alır; günlük hacmi en az $20 milyon olan ve en az 5 borsada bulunan coinleri seçer. Aynı anda en çok ${w.azami} işlem açar, her birine parasının beşte birini koyar. Stop ya da Hedef 1'de satar.`),el('p','soluk','Gerçek para için yeterli kanıt: en az 3 ay, en az 200 biten işlem, komisyon sonrası kâr ve Bitcoin alıp beklemekten iyi sonuç.'));return $('liste').replaceChildren(...o)}
   o.push(el('p','soluk','Bot, açık işlemleri yaklaşık 2 dakikada bir denetler. Fiyat stopa ya da Hedef 1\'e değerse sanal olarak satar. Cüzdan bu telefondaki bu tarayıcıya bağlıdır, tarayıcı verisi silinirse kaybolur.'));
   if(w.acik.length||w.son.length){const r=el('button','dgm','Cüzdanı sıfırla');r.onclick=async()=>{if(!confirm('Bütün sanal işlemler silinip 1.000 USDT ile yeniden başlansın mı?'))return;const h=await sanalYap('/sifirla',{});if(h==null)return;S.hata=h;if(!h)veri=W;ciz()};o.push(r)}
   $('liste').replaceChildren(...o);
@@ -294,7 +312,7 @@ function karne(){
 async function getir(){
   const n=++no;
   try{
-    if(S.profil=='cuzdan'){const j=await sanalIstek('');if(n!=no||mesgul)return;veri=j;son=Date.now();ciz();return saat()}
+    if(S.profil=='cuzdan'){let j;if(S.kimin=='bot'){const r=await fetch('/api/bot',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;j=await r.json()}else j=await sanalIstek('');if(n!=no||mesgul)return;veri=j;son=Date.now();ciz();return saat()}
     const ara=$('ara').value.trim(),g=ara?'sinyal':S.gorunum,sinyal=g=='sinyal';
     const q=new URLSearchParams({profil:S.profil,durum:ara||!sinyal?'':S.durum,ara,hacim:sinyal&&S.kucuk?0:1e6});
     if(g=='favori')q.set('coinler',F.join(','));else if(!sinyal)q.set('sirala',g);

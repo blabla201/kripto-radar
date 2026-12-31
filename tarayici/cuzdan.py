@@ -40,8 +40,6 @@ class Cuzdan:
         c = anahtar(kod)
         if isinstance(tutar, bool) or not isinstance(tutar, (int, float)) or not EN_AZ <= tutar <= 1e9:
             raise Red(f"Tutar en az {EN_AZ} USDT olmalı.")
-        if not stop < fiyat < hedef:
-            raise Red("Fiyat stop ile hedef arasında değil, plan geçersiz.")
         w = self.db.execute("SELECT nakit FROM cuzdan WHERE id=?", [c]).fetchone()
         if not w and self.db.execute("SELECT COUNT(*) FROM cuzdan").fetchone()[0] >= AZAMI_CUZDAN:
             raise Red("Yeni cüzdan açılamıyor, sınır doldu.")
@@ -49,6 +47,12 @@ class Cuzdan:
             raise Red("Sanal nakit yetmiyor.")
         if self._say("cuzdan=? AND sonuc IS NULL", c) >= AZAMI_ACIK or self._say("cuzdan=?", c) >= AZAMI_ISLEM:
             raise Red(f"En çok {AZAMI_ACIK} açık işlem olabilir.")
+        self.ac(c, tutar, simdi, coin, borsa, sembol, dilim, fiyat, stop, hedef, kayma)
+
+    def ac(self, c, tutar, simdi, coin, borsa, sembol, dilim, fiyat, stop, hedef, kayma=None):
+        """c: cüzdanın veritabanındaki kimliği. Tutar ve sayı sınırlarını çağıran denetler."""
+        if not stop < fiyat < hedef:
+            raise Red("Fiyat stop ile hedef arasında değil, plan geçersiz.")
         if self._say("cuzdan=? AND borsa=? AND sembol=? AND sonuc IS NULL", c, borsa, sembol):
             raise Red(f"{coin} zaten cüzdanınızda.")
         gider = KOMISYON + max(EN_AZ_KAYMA, kayma or 0)
@@ -101,7 +105,9 @@ class Cuzdan:
 
     def rapor(self, kod, fiyat_al, n=50):
         """fiyat_al(borsa, sembol) -> güncel fiyat ya da None"""
-        c = anahtar(kod)
+        return self.durum(anahtar(kod), fiyat_al, n)
+
+    def durum(self, c, fiyat_al, n=50):
         w = self.db.execute("SELECT * FROM cuzdan WHERE id=?", [c]).fetchone()
         nakit, acik = w["nakit"] if w else BASLANGIC, []
         for k in self.db.execute("SELECT * FROM sanal WHERE cuzdan=? AND sonuc IS NULL ORDER BY id DESC", [c]):
