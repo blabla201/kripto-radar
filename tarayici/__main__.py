@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import logging
 import os
 import time
@@ -83,7 +84,13 @@ def uygulama(motor, tara=True):
         gorev.cancel()
         await asyncio.gather(gorev, return_exceptions=True)
 
+    surum = hashlib.sha256((WEB / "index.html").read_bytes()).hexdigest()[:12]
+
+    async def surum_ekle(istek, yanit):
+        yanit.headers["X-Surum"] = surum  # açık kalan eski sayfa bununla yenilenir
+
     app = web.Application()
+    app.on_response_prepare.append(surum_ekle)
     app.router.add_get("/", sayfa)
     app.router.add_get("/api/liste", liste)
     app.router.add_get("/api/karne", karne)

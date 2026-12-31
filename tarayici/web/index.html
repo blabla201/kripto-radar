@@ -158,13 +158,18 @@ function karneBilgi(s){
   const y=Math.round(100*k.karli/k.biten),r=Math.round(k.r*100);
   return {etiket:`%${y} kârlı`,sinif:r<0?'uygun_degil':r>0?'guclu':'takip',satir:`Karne: ${DILIM[s.dilim]} sinyallerinin %${y} kadarı kârlı bitti (${k.biten} işlem). Riske atılan her 100 USDT için ortalama ${r<0?'−':r>0?'+':''}${Math.abs(r)} USDT.`};
 }
+let SURUM='';
+function surumBak(r){ // açık kalan sayfa, yeni sürüm yayınlanınca kendini yeniler
+  const s=r.headers.get('X-Surum');if(!s)return;if(!SURUM)SURUM=s;
+  if(s!=SURUM&&!AL&&!mesgul&&document.activeElement!=$('ara')&&!$('ara').value)location.reload();
+}
 let KOD='';try{KOD=localStorage.cuzdan||''}catch{}
 if(!/^[0-9a-f]{32}$/.test(KOD)){KOD=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.cuzdan=KOD}catch{}}
 let AL=null,W=null,mesgul=false; // AL: açık sanal alım formu
 const usdt=(x,isaret)=>(isaret?(x>0.005?'+':x<-0.005?'−':''):x<0?'−':'')+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
 async function sanalIstek(yol,govde){
   const r=await fetch('/api/sanal'+yol,{method:govde?'POST':'GET',headers:{'X-Cuzdan':KOD,'Content-Type':'application/json'},body:govde&&JSON.stringify(govde),signal:AbortSignal.timeout(10000)});
-  const j=await r.json();if(!r.ok)throw Error(j.hata||'Sunucu yanıt vermedi.');W=j;return j;
+  const j=await r.json();if(!r.ok)throw Error(j.hata||'Sunucu yanıt vermedi.');W=j;if(!govde)surumBak(r);return j;
 }
 async function sanalYap(yol,govde){
   if(mesgul)return null;mesgul=true;
@@ -312,12 +317,12 @@ function karne(){
 async function getir(){
   const n=++no;
   try{
-    if(S.profil=='cuzdan'){let j;if(S.kimin=='bot'){const r=await fetch('/api/bot',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;j=await r.json()}else j=await sanalIstek('');if(n!=no||mesgul)return;veri=j;son=Date.now();ciz();return saat()}
+    if(S.profil=='cuzdan'){let j;if(S.kimin=='bot'){const r=await fetch('/api/bot',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;j=await r.json();surumBak(r)}else j=await sanalIstek('');if(n!=no||mesgul)return;veri=j;son=Date.now();ciz();return saat()}
     const ara=$('ara').value.trim(),g=ara?'sinyal':S.gorunum,sinyal=g=='sinyal';
     const q=new URLSearchParams({profil:S.profil,durum:ara||!sinyal?'':S.durum,ara,hacim:sinyal&&S.kucuk?0:1e6});
     if(g=='favori')q.set('coinler',F.join(','));else if(!sinyal)q.set('sirala',g);
     const r=await fetch(S.profil=='karne'?'/api/karne':'/api/liste?'+q,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;
-    const j=await r.json();if(n!=no)return;veri=j;son=Date.now();ciz();
+    const j=await r.json();if(n!=no)return;veri=j;son=Date.now();ciz();surumBak(r);
   }catch{if(n==no&&!veri)$('liste').replaceChildren(el('div','bos','Sunucuya ulaşılamıyor. Yeniden deneniyor.'))}
   saat();
 }

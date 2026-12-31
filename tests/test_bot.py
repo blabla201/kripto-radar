@@ -67,3 +67,11 @@ def test_motor_kurallari_ve_api():
             assert j["acik"][0]["coin"] == "ABC" and j["acik"][0]["tutar"] == 200 and j["btc"] < 1000 and j["acilis"]
             assert (await c.post("/api/bot")).status == 405
     asyncio.run(f())
+
+
+def test_surum_basligi():
+    async def f():
+        async with TestClient(TestServer(uygulama(dolu_motor(), tara=False))) as c:
+            a, b = (await c.get("/")).headers["X-Surum"], (await c.get("/api/liste")).headers["X-Surum"]
+            assert a == b and len(a) == 12
+    asyncio.run(f())
