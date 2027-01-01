@@ -64,8 +64,9 @@ Karttaki "Sanal al", 1.000 sanal USDT ile kendi seçimini denemeni sağlar; bors
 Cüzdan, tarayıcının ürettiği gizli kodla tanınır ve `karne.db` içinde durur (`tarayici/cuzdan.py`).
 
 ## Sanal bot
-Bot da 1.000 sanal USDT ile kendisi alıp satar (`tarayici/bot.py`): Gün içi ve Swing kırılımları, günlük hacim en az $20 milyon, en az 5 borsa, en çok 5 açık işlem, işlem başına paranın beşte biri.
-Sonuç, aynı anda Bitcoin alıp beklemekle karşılaştırılır. Borsaya emir gitmez.
+Bot 1.000 sanal USDT'yi günde bir kez Bitcoin, Ethereum ve nakit arasında böler (`tarayici/trend.py`): 9 trend ölçüsünün kaçı yukarıysa payı o kadardır.
+Sonuç, aynı anda Bitcoin alıp beklemekle karşılaştırılır. Borsaya emir gitmez. Kuralın geçmiş sınavı ve sınırları: `docs/trend-arastirmasi.md`.
+Kırılım sinyallerini alan ilk bot 1 Ocak 2027'de durduruldu; sonucu panelde durur (`tarayici/bot.py`).
 
 ## Deneysel sinyaller
 Kısa vadeli (1 dk - 1 saat) sinyaller panelde "Deneysel" işaretlidir ve yeşil gösterilmez; Karne ortalamaları kutuda yazar.

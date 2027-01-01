@@ -10,7 +10,7 @@ import aiohttp
 import ccxt
 import ccxt.async_support as ccxta
 
-from . import bot as sanal_bot, haber
+from . import bot as sanal_bot, haber, trend
 from .cuzdan import Red
 from .karne import dilim_sec
 from .sekil import yorumla
@@ -179,6 +179,7 @@ class Motor:
     def __init__(self, borsalar=BORSALAR, karne=None, cuzdan=None):
         self.borsalar, self.karne, self.cuzdan = borsalar, karne, cuzdan
         self.bot = cuzdan and sanal_bot.Bot(cuzdan)
+        self.trend, self._trend_sira = cuzdan and trend.Trend(cuzdan.db), 0
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
         self.haberler, self.haber_hata = [], []
         self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
@@ -338,15 +339,15 @@ class Motor:
             await asyncio.sleep(10)
             try:
                 self.sinyalleri_kaydet()
-                if self.bot:
-                    self.bot_al()
+                if self.trend:
+                    await self.trend_adim()
                 sayac += 1
                 if sayac % 12 == 0:
                     await self.acik_sinyalleri_izle()
                     if self.cuzdan:
                         await self.acik_sinyalleri_izle(self.cuzdan)
-                    if self.bot and self.bot.basladi() and (btc := self.btc()):
-                        self.bot.gun_yaz(btc, self.fiyat, ms())
+                    if self.trend:
+                        self.trend.gun_yaz(self.trend_fiyat(), ms())
             except Exception:  # karne arızası taramayı durdurmasın
                 log.exception("karne güncellenemedi")
 
@@ -404,27 +405,37 @@ class Motor:
             raise Red("Güncel fiyat alınamıyor, biraz sonra yeniden deneyin.")
         self.cuzdan.kapat(k, "satis", f, ms())
 
-    # --- sanal bot ---
+    # --- trend botu ---
 
-    def btc(self):
-        return next((f for b in self.borsalar if (f := self.fiyat(b, "BTC/USDT"))), None)
+    def trend_fiyat(self):
+        return {c: next((f for b in self.borsalar if (f := self.fiyat(b, c + "/USDT"))), None) for c in trend.COINLER}
 
-    def bot_al(self):
-        btc, simdi, adaylar = self.btc(), ms(), []
-        if not btc:
+    async def trend_adim(self):
+        """Günlük mum (UTC 00:00) kapandıktan sonra, günde bir kez. Veri eksikse 5 dakika sonra yeniden dener."""
+        simdi = ms()
+        if simdi < self._trend_sira or simdi % TF["1d"] < 60_000 or not self.trend.bekliyor(simdi // TF["1d"]) or None in self.trend_fiyat().values():
             return
-        self.bot.basla(btc, simdi)
-        for p in self.pazarlar:
-            t = self.ticker.get(p.borsa, {}).get(p.sembol)
-            if (not t or not t["fiyat"] or t["hacim"] < sanal_bot.HACIM or 1 + len(p.diger) < sanal_bot.BORSA_SAYISI
-                    or p.borsa not in self.aktif or p.kayma is None):
+        self._trend_sira = simdi + 300_000
+        kapanis = {c: await self._gunluk(c, simdi) for c in trend.COINLER}
+        fiyat = self.trend_fiyat()
+        if all(kapanis.values()) and None not in fiyat.values():
+            self.trend.guncelle(kapanis, fiyat, simdi)
+        else:
+            log.warning("trend botu: günlük veri eksik, yeniden denenecek")
+
+    async def _gunluk(self, coin, simdi):
+        gun = simdi // TF["1d"]
+        for b in self.aktif:
+            ham, bas = [], (gun - trend.GECMIS_GUN) * TF["1d"]
+            try:
+                while bas < gun * TF["1d"] and (r := await self.ex[b].fetch_ohlcv(coin + "/USDT", "1d", since=bas, limit=300)):
+                    ham, bas = ham + r, max(bas, r[-1][0]) + TF["1d"]
+            except Exception as e:
+                log.warning("trend botu %s %s: %s", b, coin, type(e).__name__)
                 continue
-            for (profil, d), k in p.sonuc.items():
-                if profil in sanal_bot.PROFILLER and k["aday"].tetik and simdi - k["ts"] <= 4 * TF[d]:
-                    s = self._canli(p, d, k, t)
-                    if s["durum"] == "guclu":
-                        adaylar.append((s, p.sembol, k["ts"] - k["yas"] * TF[d]))
-        self.bot.al(adaylar, self.fiyat, simdi)
+            if k := trend.kapanislar(duzenle(ham, "1d", simdi), gun):
+                return k
+        return None
 
     # --- panel için okuma ---
 

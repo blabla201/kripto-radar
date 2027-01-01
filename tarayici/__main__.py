@@ -75,7 +75,7 @@ def uygulama(motor, tara=True):
             return web.json_response({"hata": str(e)}, status=400)
 
     async def bot(istek):
-        return web.json_response(motor.bot.rapor(motor.btc(), motor.fiyat), headers={"Cache-Control": "no-store"})
+        return web.json_response(motor.trend.rapor(motor.trend_fiyat()) | dict(eski=motor.bot.rapor(motor.fiyat)), headers={"Cache-Control": "no-store"})
 
     async def tarama(app):
         gorev = asyncio.create_task(motor.calis())
@@ -95,7 +95,7 @@ def uygulama(motor, tara=True):
     app.router.add_get("/api/liste", liste)
     app.router.add_get("/api/karne", karne)
     app.router.add_get("/api/denetim", denetim)
-    if motor.bot:
+    if motor.trend:
         app.router.add_get("/api/bot", bot)
     if motor.cuzdan:
         app.router.add_get("/api/sanal", sanal)

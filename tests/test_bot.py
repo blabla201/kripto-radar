@@ -7,64 +7,100 @@ from tarayici.__main__ import uygulama
 from tarayici.bot import NO, Bot
 from tarayici.cuzdan import Cuzdan, Red
 from tarayici.karne import Karne
+from tarayici.sinyal import MALIYET, Mum
+from tarayici.trend import GUN, SURELER, Trend, durum, kapanislar, olcu
 from tests.test_motor import dolu_motor
 
-T0 = 1_798_750_000_000
-F = lambda *_: 100.0
+T0 = 20_820 * GUN + 120_000
+YUKARI, ASAGI = [100.0 + i for i in range(800)], [900.0 - i for i in range(800)]
+F = dict(BTC=50_000.0, ETH=1_600.0)
 
 
 def yeni():
-    b = Bot(Cuzdan(Karne(":memory:").db)); b.basla(50_000, T0); return b
+    return Trend(Karne(":memory:").db)
 
 
-def aday(coin, puan=80, ts=T0 - 1000, stop=95.0):
-    return dict(coin=coin, borsa="okx", dilim="1 saat", puan=puan, hacim=3e7, fiyat=100.0, kayma=None, seviye=dict(stop=stop, hedef1=110.0)), coin + "/USDT", ts
+def test_olcu_acilir_izler_kapanir():
+    assert olcu([1, 2, 3, 4, 5], 5) == (True, 3.0)
+    assert olcu([1, 2, 3, 4, 5, 9], 5) == (True, 5.5)          # stop kanal ortasıyla yükselir
+    assert olcu([1, 2, 3, 4, 5, 9, 5.5], 5) == (True, 6.0)     # stopun altında değil, açık kalır
+    assert olcu([1, 2, 3, 4, 5, 9, 5.4], 5)[0] is False
 
 
-def test_en_iyi_bes_ve_tutar():
-    b = yeni(); b.al([aday(f"C{i}", 70 + i) for i in range(8)] + [aday("C7", 60)], F, T0)
-    r = b.rapor(50_000, F)
-    assert {k["coin"] for k in r["acik"]} == {"C7", "C6", "C5", "C4", "C3"}
-    assert all(190 < k["tutar"] <= 200 for k in r["acik"]) and r["nakit"] >= 0
+def test_durum_sonraki_seviyeleri_dogru_soyler():
+    c = YUKARI[:700] + [790.0, 780.0, 785.0]
+    d = durum(c)
+    assert 0 < d["yukari"] < len(SURELER)
+    assert durum(c + [d["azalt"] - .01])["yukari"] < d["yukari"] <= durum(c + [d["azalt"]])["yukari"]
+    assert durum(c + [d["artir"]])["yukari"] > d["yukari"]
+    assert durum(YUKARI)["yukari"] == 9 and durum(YUKARI)["artir"] is None
+    assert durum(ASAGI)["yukari"] == 0 and durum(ASAGI)["azalt"] is None
 
 
-def test_ayni_sinyal_yeniden_alinmaz():
-    b = yeni(); b.al([aday("A")], F, T0); b.c.kapat(b.c.acik()[0], "stop", 95.0, T0 + 10)
-    b.al([aday("A")], F, T0 + 20); assert not b.c.acik()
-    b.al([aday("A", ts=T0 + 15)], F, T0 + 30); assert len(b.c.acik()) == 1
+def test_trend_yukariysa_alir_dusunce_nakde_gecer():
+    t = yeni(); t.guncelle(dict(BTC=YUKARI, ETH=ASAGI), F, T0); r = t.rapor(F)
+    btc, eth = r["coinler"]
+    assert btc["maliyet"] == pytest.approx(500 * (1 + MALIYET)) and eth["adet"] == 0 and r["nakit"] == pytest.approx(500 - 500 * MALIYET)
+    assert r["toplam"] == pytest.approx(1000 - 1000 * MALIYET, abs=.01) and r["btc"] == pytest.approx(1000 * .9985 / 1.0015)
+    t.guncelle(dict(BTC=ASAGI, ETH=ASAGI), F, T0 + 1000); assert t.rapor(F)["islem"] == 1  # aynı gün ikinci karar yok
+    f = F | dict(BTC=55_000.0); t.guncelle(dict(BTC=ASAGI, ETH=ASAGI), f, T0 + GUN); r = t.rapor(f)
+    assert r["coinler"][0]["adet"] == 0 and r["nakit"] == pytest.approx(r["toplam"]) and r["biten"] == r["karli"] == 1
+    assert r["son"][0]["kar"] == pytest.approx(r["toplam"] - 1000)
 
 
-def test_gecersiz_plan_atlanir():
-    b = yeni(); b.al([aday("A", 90, stop=101.0), aday("B")], F, T0)
-    assert [k["coin"] for k in b.c.acik()] == ["B"]
+def test_nakit_eksiye_dusmez_ve_kucuk_sapmada_islem_yok():
+    t = yeni(); t.guncelle(dict(BTC=YUKARI, ETH=YUKARI), F, T0); r = t.rapor(F)
+    assert r["nakit"] == pytest.approx(0, abs=1e-6) and r["nakit"] >= 0 and r["islem"] == 2
+    assert r["coinler"][0]["maliyet"] == pytest.approx(r["coinler"][1]["maliyet"])
+    t.guncelle(dict(BTC=YUKARI, ETH=YUKARI), F | dict(BTC=55_000.0), T0 + GUN); assert t.rapor(F)["islem"] == 2
 
 
-def test_gunluk_ve_btc_karsilastirmasi():
-    b = yeni(); b.basla(99_999, T0 + 5)  # yeniden başlatma başlangıç fiyatını değiştirmez
-    b.gun_yaz(55_000, F, T0); b.gun_yaz(60_000, F, T0 + 1)
-    g = b.rapor(60_000, F)["gunler"]
-    assert len(g) == 1 and g[0]["toplam"] == 1000 and g[0]["btc"] == pytest.approx(1200 * .9985 / 1.0015)
-    b.al([aday("A")], F, T0); b.gun_yaz(60_000, lambda *_: None, T0 + 86_400_000); assert len(b.rapor(None, F)["gunler"]) == 1
+def test_eksik_veri_reddedilir():
+    m = [Mum(i * GUN, 1, 1, 1, 1, 5) for i in range(800)]
+    assert len(kapanislar(m, 800)) == 800
+    assert kapanislar(m, 801) is None and kapanislar(m[200:], 800) is None
+    assert kapanislar(m[:400] + [m[400]._replace(v=0)] + m[401:], 800) is None
 
 
-def test_telefondan_ulasilamaz():
-    b = yeni()
+def test_gunluk_deger_fiyat_eksikse_yazilmaz():
+    t = yeni(); t.gun_yaz(F, T0); assert not t.rapor(F)["gunler"]  # henüz başlamadı
+    t.guncelle(dict(BTC=YUKARI, ETH=YUKARI), F, T0); t.gun_yaz(F, T0); t.gun_yaz(F, T0 + 5)
+    t.gun_yaz(F | dict(ETH=None), T0 + GUN); r = t.rapor(F | dict(ETH=None))
+    assert len(r["gunler"]) == 1 and r["toplam"] is None
+
+
+def test_eski_botun_cuzdanina_telefondan_ulasilamaz():
     with pytest.raises(Red):
-        b.c.sifirla(NO)
+        Cuzdan(Karne(":memory:").db).sifirla(NO)
 
 
-def test_motor_kurallari_ve_api():
+def test_motor_gunde_bir_kez_ve_api(monkeypatch):
+    simdi = [T0 - 90_000]
+    monkeypatch.setattr("tarayici.motor.ms", lambda: simdi[0])
+
+    class Borsa:
+        istek, bozuk = 0, True
+
+        async def fetch_ohlcv(self, sembol, dilim, since, limit):
+            self.istek += 1
+            if self.bozuk:
+                raise OSError
+            return [[t, 1, 1, 1, 100 + t / GUN, 5] for t in range(since, simdi[0], GUN)][:limit]
+
     async def f():
-        m = dolu_motor(); m.cuzdan = Cuzdan(Karne(":memory:").db); m.bot = Bot(m.cuzdan); m.aktif = ("okx",)
-        t = m.ticker["okx"]; p = m.pazarlar[0]
-        m.bot_al(); assert not m.bot.basladi()  # Bitcoin fiyatı yok
-        t["BTC/USDT"] = dict(fiyat=50_000, hacim=1e9, degisim=0)
-        p.diger = ["gate", "mexc", "kucoin", "bybit"]; m.bot_al(); assert not m.cuzdan.acik()  # hacim az
-        t["ABC/USDT"]["hacim"] = 3e7; p.diger = ["gate"]; m.bot_al(); assert not m.cuzdan.acik()  # borsa az
-        p.diger = ["gate", "mexc", "kucoin", "bybit"]; m.bot_al(); m.bot_al(); assert len(m.cuzdan.acik()) == 1
+        m = dolu_motor(); m.cuzdan = Cuzdan(Karne(":memory:").db); m.trend = Trend(m.cuzdan.db); m.aktif = ("okx",)
+        m.bot = Bot(m.cuzdan)
+        b = m.ex["okx"] = Borsa(); t = m.ticker["okx"]
+        await m.trend_adim(); assert b.istek == 0                      # fiyat yok
+        t["BTC/USDT"], t["ETH/USDT"] = dict(fiyat=50_000, hacim=1, degisim=0), dict(fiyat=1_600, hacim=1, degisim=0)
+        await m.trend_adim(); assert b.istek == 0                      # gün yeni bitti, mum henüz kesinleşmedi
+        simdi[0] = T0; await m.trend_adim(); await m.trend_adim(); assert b.istek == 2 and m.trend.bekliyor(T0 // GUN)
+        b.bozuk = False; simdi[0] += 300_001; await m.trend_adim(); assert not m.trend.bekliyor(T0 // GUN)
+        n = b.istek; await m.trend_adim(); assert b.istek == n
+        m.cuzdan.ac(NO, 200, T0, "ZEC", "okx", "ZEC/USDT", "15 dk", 100, 95, 110)
         async with TestClient(TestServer(uygulama(m, tara=False))) as c:
             j = await (await c.get("/api/bot")).json()
-            assert j["acik"][0]["coin"] == "ABC" and j["acik"][0]["tutar"] == 200 and j["btc"] < 1000 and j["acilis"]
+            assert j["coinler"][0]["yukari"] == 9 and j["islem"] == 2 and j["eski"]["acik"][0]["coin"] == "ZEC" and j["sonraki"] == (T0 // GUN + 1) * GUN
             assert (await c.post("/api/bot")).status == 405
     asyncio.run(f())
 
