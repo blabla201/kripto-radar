@@ -67,3 +67,23 @@ Duzeltme (sonuclar goruldukten sonra): 5. elemenin kodunda pay ve payda farkli k
 
 ## Sikisma botu canliya girmeden once (2 Ocak 2027, sonuc gorulmeden karar)
 BTC ve ETH haric tutulacak (kullanici istegi); sonuc ne cikarsa ciksin panelde bu surumun rakami yazilacak. Ayni gun sirasi: testteki gibi alfabe; rastgele siralarla araligi da raporlanir.
+
+# F-18: en cok kazanan hesaplarin alimlari (Hyperliquid, 2 Ocak 2027, veri gorulmeden yazildi)
+Soru: O GUNE KADAR en cok kazanmis hesaplarin aldigi coinleri spotta almak, komisyon sonrasi ise yariyor mu?
+Veri: acik lider listesi + hesap basina kar gecmisi (portfolio) + islemler (userFillsByTime, hesap basina son 10.000 islem). Fiyat: Binance gunluk mumlar. BTC ve ETH alinmaz (kullanici istegi). Yalniz LONG taklit edilir (spot).
+Hesap havuzu: listede hesap degeri >= 10.000 USD ve tum zaman hacmi/hesap degeri piyasa yapici olmayanlar (30 gunluk hacim <= 200 x hesap degeri).
+ ONEMLI: bugunku listeden secmek geriye bakmaktir. Bu yuzden secim her ay, o tarihe kadarki karla yapilir; kontrol grubu ayni havuzdan rastgele hesaplardir.
+Ana kural (tek, sabit): her ay basi, son 90 gun kari en yuksek 50 hesap (o gun hesap degeri >= 10.000). Her gun 00:00 UTC: bu hesaplardan kacinin net long oldugu sayilir; en cok hesabin longda oldugu 5 coin (en az 3 hesap; Binance 50 coin evreni) esit agirlik, %20'ser, kalani nakit. Alis ertesi acilis, maliyet 0.15%/yon.
+Yan soru 1 (sureklilik): ay t'de en iyi %10 hesap, ay t+1'de ortancanin ustunde mi? Sira korelasyonu.
+Yan soru 2 (olay): secili hesap bir coinde SIFIRDAN long actiginda 1/3/7 gun sonraki getiri, ayni gun evren ortalamasina gore; rastgele hesaplarin acislariyla karsilastirilir.
+Elemeler: (1) net kar > 0 (2) BTC tutmaktan iyi (3) rastgele 50 hesabi taklit eden 200 denemenin %95'inden iyi (4) evren esit agirliktan iyi (5) cift maliyette > 0 (6) komsular (25/100 hesap, 30/180 gun, 3/10 coin) cogunlukla > 0 (7) en az 12 ay veri ve 200 islem.
+Bilinen zaaflar: batan hesaplar listeden dusmus olabilir (sonuc oldugundan IYI gorunur); cok islem yapan hesabin eski islemleri alinamaz (bu hesap o aylarda sayilmaz, oran raporlanir).
+
+## Degisiklik (2 Ocak 2027, yalniz liste ozeti goruldu, hicbir sonuc gorulmedi)
+- "Bugunku degeri >= 10.000" sarti KALDIRILDI: batanlari bastan eler. Liste, tum zaman hacmi >= 10 milyon USD olan herkesi tutuyor; 49.170 hesabin 24.145'inde simdi 100 USD'den az var. Yani batanlar listede.
+- Havuz, sonuca bakmadan rastgele ornek: hacmi 100 milyon - 3 milyar olanlardan 800, 10 - 100 milyon olanlardan 300 hesap (tohum 7). "En iyi 50" bu ornegin en iyi 50'sidir, butun sitenin degil.
+- Hesabin o gunku degeri >= 10.000 USD sarti gecmis degerden (accountValueHistory) bakilir. Piyasa yapici sarti kaldirildi; ayda 2.000'den cok islem yapan hesap kopyalanamaz sayilir ve sayima girmez.
+- Kontrol: ayni havuzdan 150 rastgele hesap (tohum 8).
+- Kalan zaaf: 10 milyon hacme hic ulasamadan batanlar listede yok.
+- Kar gecmisi seyrek noktali (hesap basina ~80 nokta). Secimde yalniz o tarihten ONCEKI son nokta kullanilir, ara deger uydurulmaz (gelecege bakmamak icin). Sonraki ayin kari da ayni noktadan baslar.
+- Toz pozisyonlar sayilmaz: net long en az 1.000 USD. Arka arkaya 2.000 islemi 30 gunden kisa surede yapan hesap kopyalanamaz sayilir.
