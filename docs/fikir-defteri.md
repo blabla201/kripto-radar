@@ -18,7 +18,7 @@ Ortak koşullar: spot, kaldıraç yok, her yönde %0,15 maliyet, borsadan kaldı
 | F-11 | F-10, 50 coin | +%233 | -%51 | öldü |
 | F-12 | En güçlü 3 coin, haftalık | -%84 | -%100'e yakın | öldü |
 | F-13 | 55 gün zirvesi, 3 ATR izleyen stop | +%108 | -%3 | öldü |
-| F-14 | Sıkışma sonrası hacimli kırılım, 3 ATR izleyen stop | +%45 | +%21, 218 işlem, düşüş %44 | 7 elemenin 6'sı; BTC'yi geçemedi |
+| F-14 | Sıkışma sonrası hacimli kırılım, 3 ATR izleyen stop | +%45 | +%21, 218 işlem, düşüş %44 | 7 elemenin 6'sı; BTC'yi geçemedi. BTC ve ETH'siz sürümü istek üzerine canlı yarışta |
 | F-15 | Tasfiye fitilinden alım, 4 saat | -%5 | +%1, 171 işlem | öldü, kazanç maliyete ancak yetiyor |
 | F-16 | Fonlaması en düşük 5 coin, haftalık | +%67 | -%83 | öldü |
 | F-17 | Trend botuna "%10 düşünce 30 gün dur" sınırı | | 2021-2026 toplamı +%213'ten +%63'e indi, düşüş azalmadı | eklenmedi |
@@ -28,4 +28,7 @@ Denenmedi: açık pozisyon farkı, borsalar arası fiyat farkı, takvim olaylar�
 Notlar:
 - F-08 - F-16 kullanıcının gönderdiği video ve görsellerden; her biri kaynaktaki kuralla bir kez denendi, ayar aranmadı. Ölçütler: `arastirma/OLCUTLER.md`, kod: `arastirma/fikir*.py`.
 - F-14'ün kazancı birkaç büyük işlemden geliyor: işlemlerin ortancası -%6,7; en iyi 10 işlem çıkarılınca ortalama -%3,2. 2021, 2022 ve 2025 zararda.
+- Canlıdaki Sıkışma botu (`tarayici/sikisma.py`) F-14'ün BTC ve ETH almayan hâlidir. Canlı kod 2024-01 - 2026-11 üzerinde gün gün yeniden oynatıldı: 218 alım, +%15, düşüş %45, çift maliyetle +%11.
+  Araştırma testi aynı sürüme +%19 demişti; fark, testin nakit yetmediği için alınmamış işlemleri de açık sayıp 6 yeni sinyali atlamasından geliyor. Geçerli rakam +%15'tir.
+  Aynı gün gelen sinyallerin sırası sonucu +%11 ile +%26 arasında oynatıyor (araştırma testiyle).
 - Aynı 2024-2026 dönemine çok kez bakıldı. Bu dönemde iyi çıkan yeni bir fikir tek başına kanıt sayılmaz; kanıt canlı sonuçtur.

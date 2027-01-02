@@ -11,6 +11,7 @@ from tarayici.bot import Bot
 from tarayici.cuzdan import Cuzdan
 from tarayici.karne import Karne
 from tarayici.secici import MODEL, Secici, ozellikler, puan, siraya_cevir, sirala
+from tarayici.sikisma import Sikisma
 from tarayici.trend import GUN, Trend
 from tests.test_motor import dolu_motor
 
@@ -63,34 +64,33 @@ def test_siralama_btc_eth_sabit_ve_hacimsizi_disarida_birakir():
 
 def test_bes_coin_alir_ilk_15te_tutar_dusunce_satar():
     s = Secici(Karne(":memory:").db)
-    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0, 985.0)
-    r = s.rapor(FIYAT, 985.0)
+    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0)
+    r = s.rapor(FIYAT)
     assert [c["coin"] for c in r["coinler"]] == list("ABCDE") and r["islem"] == 5 and 0 <= r["nakit"] < 1e-6
     assert all(c["maliyet"] == pytest.approx(200) for c in r["coinler"]) and r["toplam"] == pytest.approx(1000 * (1 - 0.0015) / (1 + 0.0015))
-    assert r["yaris"]["trend"] == pytest.approx(1000) and r["yaris"]["btc"] == pytest.approx(r["toplam"]) and len(r["sira"]) == 10
-    s.guncelle(sirali(*"GFEDCBA"), YUKARI, FIYAT, T0 + 5, 985.0)  # aynı gün ikinci karar yok
-    assert s.rapor(FIYAT, 985.0)["islem"] == 5
-    s.guncelle(sirali(*"FGBCDEX", *[f"X{i}" for i in range(20, 28)], "A"), YUKARI, FIYAT, T0 + GUN, 1083.5)
-    r = s.rapor(FIYAT, 1083.5)  # A 16. sırada: satılır, yerine listenin başındaki F gelir; diğerleri kalır
+    assert len(r["sira"]) == 10
+    s.guncelle(sirali(*"GFEDCBA"), YUKARI, FIYAT, T0 + 5)  # aynı gün ikinci karar yok
+    assert s.rapor(FIYAT)["islem"] == 5
+    s.guncelle(sirali(*"FGBCDEX", *[f"X{i}" for i in range(20, 28)], "A"), YUKARI, FIYAT, T0 + GUN)
+    r = s.rapor(FIYAT)  # A 16. sırada: satılır, yerine listenin başındaki F gelir; diğerleri kalır
     assert {c["coin"] for c in r["coinler"]} == set("BCDEF") and r["islem"] == 7 and r["biten"] == 1 and r["nakit"] >= 0
-    assert r["yaris"]["trend"] == pytest.approx(1100)
 
 
 def test_bitcoin_trendi_bitince_nakde_gecer():
     s = Secici(Karne(":memory:").db)
-    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0, 1000.0)
-    s.guncelle(sirali(*"ABCDE"), ASAGI, FIYAT, T0 + GUN, 1000.0)
-    r = s.rapor(FIYAT, 1000.0)
+    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0)
+    s.guncelle(sirali(*"ABCDE"), ASAGI, FIYAT, T0 + GUN)
+    r = s.rapor(FIYAT)
     assert r["yukari"] == 0 and r["toplam"] == pytest.approx(r["nakit"]) and r["biten"] == 5 and not any(c["adet"] for c in r["coinler"])
 
 
 def test_fiyat_yoksa_deger_ve_gunluk_kayit_yok():
     s = Secici(Karne(":memory:").db)
-    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0, 1000.0)
+    s.guncelle(sirali(*"ABCDE"), YUKARI, FIYAT, T0)
     eksik = FIYAT | {"C": None}
     s.gun_yaz(eksik, T0)
-    r = s.rapor(eksik, None)
-    assert r["toplam"] is None and r["yaris"]["secici"] is None and r["yaris"]["trend"] is None and r["gunler"] == []
+    r = s.rapor(eksik)
+    assert r["toplam"] is None and r["gunler"] == []
 
 
 def test_motor_veri_eksikse_bekler_sonra_alir(monkeypatch):
@@ -113,28 +113,30 @@ def test_motor_veri_eksikse_bekler_sonra_alir(monkeypatch):
         m = dolu_motor()
         m.borsalar = m.aktif = ("okx", "binance")
         m.cuzdan = Cuzdan(Karne(":memory:").db)
-        m.bot, m.trend, m.secici = Bot(m.cuzdan), Trend(m.cuzdan.db), Secici(m.cuzdan.db)
+        m.bot, m.trend, m.secici, m.sikisma = Bot(m.cuzdan), Trend(m.cuzdan.db), Secici(m.cuzdan.db), Sikisma(m.cuzdan.db)
         b = m.ex["binance"] = Binance()
         m.ticker["binance"] = {c + "/USDT": dict(fiyat=veri[c][-1][4], hacim=1e6, degisim=0) for c in COINLER}
         p = m.pazarlar[0]
         m.pazarlar = [type(p)(c, "binance", c + "/USDT", 1e6) for c in COINLER]
-        assert await m.secici_adim() and b.istek == 0  # önce trend botu karar verir
+        assert await m.gunluk_adim() and b.istek == 0  # önce trend botu karar verir
         kapanis = [x[4] for x in veri["BTC"]]
         m.trend.guncelle({"BTC": kapanis, "ETH": kapanis}, m.trend_fiyat(), T0)
-        assert not await m.secici_adim() and m.secici.bekliyor(G0)  # 6 coinin verisi gelmedi
+        assert not await m.gunluk_adim() and m.secici.bekliyor(G0)  # 6 coinin verisi gelmedi
         b.bozuk, b.istek = 0, 0
-        assert await m.secici_adim() and not m.secici.bekliyor(G0)
+        assert await m.gunluk_adim() and not m.secici.bekliyor(G0)
         assert b.istek == len(COINLER) - 1 + 1  # USDC istenmez, BTC'nin geçmişi iki sayfa
         n = b.istek
-        assert await m.secici_adim() and b.istek == n
+        assert await m.gunluk_adim() and b.istek == n
         eldeki = list(m.secici.coinler())
         assert len(eldeki) == 5 and not {"BTC", "ETH"} & set(eldeki)
         # Coin Binance'ten kalkarsa fiyat başka borsadan bulunur, bot takılmaz.
         t = m.ticker["binance"].pop(eldeki[0] + "/USDT")
-        assert m.secici_fiyat()[eldeki[0]] is None
+        assert m.gunluk_fiyat()[eldeki[0]] is None
         m.ticker["okx"][eldeki[0] + "/USDT"] = t
-        assert m.secici_fiyat()[eldeki[0]] == t["fiyat"]
+        assert m.gunluk_fiyat()[eldeki[0]] == t["fiyat"]
         async with TestClient(TestServer(uygulama(m, tara=False))) as c:
-            j = (await (await c.get("/api/bot")).json())["secici"]
-            assert len(j["coinler"]) == 5 and j["yaris"]["trend"] == pytest.approx(1000) and j["evren"] == 50 and 0 < j["toplam"] <= 1000
+            j = await (await c.get("/api/bot")).json()
+            assert len(j["secici"]["coinler"]) == 5 and j["secici"]["evren"] == 50 and 0 < j["secici"]["toplam"] <= 1000
+            assert j["sikisma"]["acilis"] == T0 and j["sikisma"]["karar"]["evren"] == 50
+            assert j["yaris"]["trend"] == pytest.approx(1000) and j["yaris"]["secici"] == pytest.approx(1000) and j["yaris"]["sikisma"] == j["sikisma"]["toplam"]
     asyncio.run(f())

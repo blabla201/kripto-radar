@@ -84,7 +84,7 @@ let F=[];try{const f=JSON.parse(localStorage.favori||'[]');if(Array.isArray(f))F
 function favori(c){F=F.includes(c)?F.filter(x=>x!=c):[...F,c].slice(-60);try{localStorage.favori=JSON.stringify(F)}catch{}S.gorunum=='favori'?getir():ciz()}
 let S={gorunum:'sinyal',profil:'gunici',durum:'guclu,kirilim',kucuk:false,acik:null,kimin:'bot'},no=0,son=0,veri=null;
 try{Object.assign(S,JSON.parse(localStorage.radar||'{}'),{acik:null})}catch{}
-if(!GORUNUM[S.gorunum])S.gorunum='sinyal';if(!['ben','secici'].includes(S.kimin))S.kimin='bot';
+if(!GORUNUM[S.gorunum])S.gorunum='sinyal';if(!['ben','secici','sikisma'].includes(S.kimin))S.kimin='bot';
 const sakla=()=>{try{localStorage.radar=JSON.stringify({gorunum:S.gorunum,profil:S.profil,durum:S.durum,kucuk:S.kucuk,kimin:S.kimin})}catch{}};
 const say=(x,b=x<1?4:5)=>x.toLocaleString('tr-TR',{maximumSignificantDigits:Math.max(b,Math.ceil(Math.log10(Math.abs(x)+1)))});
 const yuz=x=>x==null?'veri yok':(x>0?'+':x<0?'−':'')+'%'+Math.abs(x).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -191,7 +191,7 @@ function sanalFormu(s){
 }
 const SANAL={hedef:['Hedef 1','guclu'],stop:['Stop','uygun_degil'],satis:['Siz sattınız','takip']};
 function kiminSec(){
-  const t=el('div','tutar');for(const [k,ad] of [['bot','Trend botu'],['secici','Seçici bot'],['ben','Cüzdanım']]){const b=el('button','dgm',ad);b.setAttribute('aria-pressed',k==S.kimin);b.onclick=()=>{if(S.kimin!=k){S.kimin=k;degis()}};t.append(b)}
+  const t=el('div','tutar');for(const [k,ad] of [['bot','Trend botu'],['secici','Seçici bot'],['sikisma','Sıkışma botu'],['ben','Cüzdanım']]){const b=el('button','dgm',ad);b.setAttribute('aria-pressed',k==S.kimin);b.onclick=()=>{if(S.kimin!=k){S.kimin=k;degis()}};t.append(b)}
   return t;
 }
 function paraGrafigi(w){
@@ -211,13 +211,21 @@ function ustKutu(w,not){
   g.style.gridTemplateColumns='repeat(3,auto)';b.append(g,el('p','',not));return b;
 }
 function yarisKutusu(y){
-  const a=el('article','karne'),t=[['Seçici bot',y.secici,'secici'],['Trend botu',y.trend,'bot'],['Bitcoin alıp bekleme',y.btc]].sort((x,z)=>(z[1]??-1)-(x[1]??-1));
+  const a=el('article','karne'),t=[['Sıkışma botu',y.sikisma,'sikisma'],['Seçici bot',y.secici,'secici'],['Trend botu',y.trend,'bot'],['Bitcoin alıp bekleme',y.btc]].sort((x,z)=>(z[1]??-1)-(x[1]??-1));
   a.append(el('div','coin','Yarış'));
   for(const [ad,d,k] of t){const u=el('div','satir');u.style.marginTop='12px';u.append(k==S.kimin?el('b','',ad):el('span','',ad),d==null?el('b','soluk','Fiyat yok'):el('b',d>1000.005?'iyi':d<999.995?'kotu':'',usdt(d)));a.append(u)}
-  a.append(el('p','soluk','Üçü de seçici botun başladığı andaki 1.000 USDT\'den sayılır. İlk haftaların farkı şans olabilir.'));return a;
+  a.append(el('p','soluk','Hepsi sıkışma botunun başladığı andaki 1.000 USDT\'den sayılır. İlk haftaların farkı şans olabilir.'));return a;
+}
+function sikisanlar(k){
+  const a=el('article','karne');a.append(el('div','coin','Patlama beklenen coinler'));
+  a.append(el('p','soluk',k.alinan.length?`Son taramada alınan: ${k.alinan.join(', ')}.`:k.kirilan.length?`Son taramada kırılan: ${k.kirilan.join(', ')}. ${k.gec?'Tarama geç yapıldığı için alınmadı.':'Zaten elde olduğu ya da nakit yetmediği için alınmadı.'}`:`Son taramada ${k.evren} coinden hiçbiri koşulu tamamlamadı.`));
+  if(!k.sikisan.length)a.append(el('p','soluk','Şu an sıkışan coin yok.'));
+  for(const [c,u,h] of k.sikisan.slice(0,12)){const s=el('div','satir');s.style.marginTop='12px';s.append(el('b','',c),el('span','soluk',u>0?`yaklaşık ${yuz(100*u)} yükselmesi gerek`:'fiyat hazır, hacim bekleniyor'));a.append(s)}
+  if(k.sikisan.length)a.append(el('p','soluk','Bu coinlerin fiyatı dar aralıkta sıkıştı. Gün, üst sınırın üstünde ve normalin 1,5 katı hacimle kapanırsa bot alır. Bunlar alım tavsiyesi değildir.'));
+  return a;
 }
 function botSayfasi(){
-  const sec=S.kimin=='secici',w=sec?veri.secici:veri,yaris=veri.secici.yaris,renkli=x=>x>.005?'iyi':x<-.005?'kotu':'',tam={BTC:'Bitcoin',ETH:'Ethereum'},o=[kiminSec()];
+  const sec=S.kimin=='secici',sik=S.kimin=='sikisma',w=sec?veri.secici:sik?veri.sikisma:veri,yaris=veri.yaris,renkli=x=>x>.005?'iyi':x<-.005?'kotu':'',tam={BTC:'Bitcoin',ETH:'Ethereum'},o=[kiminSec()];
   $('ozet').textContent='Sanal başlangıç: '+usdt(w.baslangic);$('alt').textContent='';
   o.push(ustKutu(w,(w.biten?`${w.biten} satışın ${w.karli} tanesi kârlı. `:'Henüz satış yok. ')+'Tutarlar sanal USDT, komisyon ve fiyat kayması düşülmüştür.'));
   if(yaris)o.push(yarisKutusu(yaris));
@@ -225,12 +233,14 @@ function botSayfasi(){
     o.push(paraGrafigi(w));
     const a=el('article','karne');a.append(el('div','coin','Bot şimdi ne tutuyor?'));
     if(sec)a.append(el('p','soluk',`Bitcoin'in ${w.olcu} trend ölçüsünden ${w.yukari} tanesi yukarı. Bu yüzden paranın ${w.yukari==w.olcu?'tamamını':w.yukari?'yaklaşık %'+Math.round(100*w.yukari/w.olcu)+' kadarını':'hiçbirini'} coinlere ayırıyor${w.yukari==w.olcu?'':', kalanı nakitte'}.`));
+    if(sik&&!w.coinler.length)a.append(el('p','soluk','Şu an coin tutmuyor, paranın tamamı nakitte. Koşul nadiren oluşur: geçmişte ortalama 5 günde bir alım yaptı.'));
     for(const s of w.coinler){
       const u=el('div','satir');u.style.marginTop='16px';u.append(el('b','',tam[s.coin]||s.coin),s.adet?el('b',s.kar==null?'soluk':renkli(s.kar),s.kar==null?'Fiyat alınamıyor':`${usdt(s.kar,1)} (${yuz(100*s.kar/s.maliyet)})`):el('b','soluk','Nakitte bekliyor'));a.append(u);
       if(s.adet)a.append(el('div','soluk',`${usdt(s.maliyet)} ile alındı. Ortalama ${say(s.ortalama)}, şimdi ${s.fiyat==null?'bilinmiyor':say(s.fiyat)}`));
-      a.append(el('div','soluk',sec?`50 coin içinde ${s.sira}. sırada. 15. sıranın altına düşerse satar.`:`${w.olcu} trend ölçüsünden ${s.yukari} tanesi yukarı.`+(s.azalt?` Gün ${say(s.azalt)} altında kapanırsa azaltır.`:'')+(s.artir?` Gün ${say(s.artir)} ya da üstünde kapanırsa artırır.`:'')));
+      a.append(el('div','soluk',sec?`50 coin içinde ${s.sira}. sırada. 15. sıranın altına düşerse satar.`:sik?`Stop ${say(s.stop)}: fiyat buraya inerse satar. Fiyat yükseldikçe stop da yükselir.`:`${w.olcu} trend ölçüsünden ${s.yukari} tanesi yukarı.`+(s.azalt?` Gün ${say(s.azalt)} altında kapanırsa azaltır.`:'')+(s.artir?` Gün ${say(s.artir)} ya da üstünde kapanırsa artırır.`:'')));
     }
-    a.append(el('p','soluk','Sıradaki karar: '+gunSaat(w.sonraki)));o.push(a);
+    a.append(el('p','soluk',(sik?'Sıradaki tarama: ':'Sıradaki karar: ')+gunSaat(w.sonraki)));o.push(a);
+    if(sik&&w.karar)o.push(sikisanlar(w.karar));
     if(sec&&w.sira.length){const l=el('details');l.append(el('summary','','Bugünkü ilk 10 coin'));
       w.sira.forEach((s,i)=>l.append(el('p','soluk',`${i+1}. ${s.coin}: son 30 gün ${yuz(100*s.getiri)}, günde ortalama %${(100*s.oynaklik).toLocaleString('tr-TR',{maximumFractionDigits:1})} oynuyor`)));
       l.append(el('p','soluk','Sıralamayı geçmiş verilerden öğrenen model yapar. Sakin coinleri, yeni parlamış ve çok oynak olanlara tercih eder.'));o.push(l)}
@@ -239,7 +249,8 @@ function botSayfasi(){
     for(const s of w.son){const u=el('div','satir'),v=el('div','satir soluk');u.style.marginTop='14px';u.append(el('b','',s.coin),el('span','etiket '+(s.tutar>0?'takip':'uygun_degil'),s.tutar>0?'Aldı':'Sattı'));
       v.append(el('span','',`${usdt(Math.abs(s.tutar))}, fiyat ${say(s.fiyat)}`),el('span',s.kar==null?'':renkli(s.kar),s.kar==null?'':usdt(s.kar,1)));l.append(u,v,el('div','soluk',gunSaat(s.ts)))}
     o.push(l)}
-  o.push(...(sec?[el('p','soluk','Bot günde bir kez, 03.00\'ten hemen sonra karar verir. Binance\'te en çok işlem gören 50 coini fiyat, hacim, trend, RSI, MACD ve oynaklığa göre sıralar, en iyi 5\'ini tutar. Bitcoin ve Ethereum almaz. Borsaya emir gitmez.'),
+  o.push(...(sik?[el('p','soluk','Bot her gün 03.00\'ten hemen sonra Binance\'te en çok işlem gören 50 coini tarar. Uzun süre sıkışan fiyat artan hacimle yukarı kırılınca alır. Her alımda parasının yaklaşık %1\'ini riske atar, stopu sürekli izler. Bitcoin ve Ethereum almaz. Borsaya emir gitmez.'),
+    el('p','uyari','Geçmiş sınavı (Ocak 2024 - Kasım 2026, maliyet dahil): +%15, en büyük düşüş %45. Bitcoin alıp bekleme +%35, en büyük düşüş %53. İşlemlerin çoğu zararla biter, kazanç birkaç büyük yükselişten gelir. 2021, 2022 ve 2025 zararda kapandı.')]:sec?[el('p','soluk','Bot günde bir kez, 03.00\'ten hemen sonra karar verir. Binance\'te en çok işlem gören 50 coini fiyat, hacim, trend, RSI, MACD ve oynaklığa göre sıralar, en iyi 5\'ini tutar. Bitcoin ve Ethereum almaz. Borsaya emir gitmez.'),
     el('p','uyari','Bu bot geçmiş sınavını geçemedi (Ocak 2024 - Kasım 2026, maliyet dahil): +%3, en büyük düşüş %42. Aynı dönemde trend botu +%27, Bitcoin alıp bekleme +%35. Yalnız denemek için yarışıyor.')]:[el('p','soluk','Bot günde bir kez, 03.00\'ten hemen sonra karar verir. Trend yukarıysa parasının en çok yarısını Bitcoin\'e, yarısını Ethereum\'a koyar; trend zayıfladıkça azaltıp nakde geçer. Borsaya emir gitmez.'),
     el('p','soluk','Geçmiş sınavı (Ocak 2024 - Kasım 2026, maliyet dahil): bot +%27, en büyük düşüş %28. Bitcoin alıp bekleme +%35, en büyük düşüş %53. Kazancın süreceği kanıtlanmadı.')]),
     el('p','soluk','Gerçek para için yeterli kanıt: en az 3 ay, en az 200 biten işlem, komisyon sonrası kâr ve Bitcoin alıp beklemekten iyi sonuç.'));

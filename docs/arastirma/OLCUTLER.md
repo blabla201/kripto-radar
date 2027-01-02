@@ -64,3 +64,6 @@ Yedisini de gecen canli yarisa aday olur. Bu donem daha once goruldu; gecen cika
 ZARAR SINIRI (slayt): canlidaki trend kuralina "zirveden %10 duserse 30 gun nakitte bekle" eklenirse 2021-2026 sonucu ne olur? Yalniz bilgi icin.
 
 Duzeltme (sonuclar goruldukten sonra): 5. elemenin kodunda pay ve payda farkli karistirmalardan geliyordu; tek karistirmaya cevrildi. Olcut degismedi.
+
+## Sikisma botu canliya girmeden once (2 Ocak 2027, sonuc gorulmeden karar)
+BTC ve ETH haric tutulacak (kullanici istegi); sonuc ne cikarsa ciksin panelde bu surumun rakami yazilacak. Ayni gun sirasi: testteki gibi alfabe; rastgele siralarla araligi da raporlanir.

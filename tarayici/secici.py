@@ -9,9 +9,7 @@ import math
 from pathlib import Path
 from statistics import fmean, median, pstdev, pvariance
 
-from .cuzdan import BASLANGIC
 from .defter import GUN, Defter
-from .sinyal import MALIYET
 from .trend import GECMIS_GUN, SURELER, durum
 
 EVREN, TUTULAN, KALMA_SIRASI = 50, 5, 15  # eldeki coin ilk 15'te kaldıkça satılmaz
@@ -97,15 +95,22 @@ def puan(x):
     return toplam
 
 
-def sirala(veri, gun):
-    """veri: coin -> dünkü günle biten günlük mumlar. Puana göre [(coin, puan, 30 günlük getiri, günlük oynaklık)]; veri yetmezse None."""
-    uygun = {c: m for c, m in veri.items() if c not in HARIC and len(m) > 30 and m[-1][0] == (gun - 1) * GUN and m[-30][0] == (gun - 30) * GUN}
+def evren_sec(veri, gun):
+    """Dünkü mumu ve son 30 günü eksiksiz coinlerden, 30 günlük ortanca hacmi en yüksek 50'si; veri yetmezse None."""
+    uygun = [c for c, m in veri.items() if c not in HARIC and len(m) > 30 and m[-1][0] == (gun - 1) * GUN and m[-30][0] == (gun - 30) * GUN]
     if "BTC" not in uygun or len(uygun) < EVREN:
         return None
-    evren = sorted(uygun, key=lambda c: (median(m[5] for m in uygun[c][-30:]), c), reverse=True)[:EVREN]
-    b = uygun["BTC"]
+    return sorted(uygun, key=lambda c: (median(m[5] for m in veri[c][-30:]), c), reverse=True)[:EVREN]
+
+
+def sirala(veri, gun):
+    """veri: coin -> dünkü günle biten günlük mumlar. Puana göre [(coin, puan, 30 günlük getiri, günlük oynaklık)]; veri yetmezse None."""
+    evren = evren_sec(veri, gun)
+    if not evren:
+        return None
+    b = veri["BTC"]
     btc = {y[0]: math.log(y[4] / x[4]) for x, y in zip(b, b[1:])}
-    tablo = {c: ozellikler(uygun[c], btc) for c in evren}
+    tablo = {c: ozellikler(veri[c], btc) for c in evren}
     x = siraya_cevir(tablo, MODEL["ozellik"])
     return sorted(((c, puan(x[c]), math.exp(tablo[c]["get30"]) - 1, tablo[c]["oyn30"]) for c in evren if c not in SECILMEZ), key=lambda s: (-s[1], s[0]))
 
@@ -117,9 +122,8 @@ class Secici(Defter):
         super().__init__(db)
         with db:
             db.execute("CREATE TABLE IF NOT EXISTS secici_karar(gun INTEGER PRIMARY KEY, yukari INTEGER NOT NULL, sira TEXT NOT NULL)")
-            db.execute("CREATE TABLE IF NOT EXISTS secici_yaris(id INTEGER PRIMARY KEY CHECK(id=1), trend REAL NOT NULL, btc REAL NOT NULL)")
 
-    def guncelle(self, sirali, btc_kapanis, fiyat, simdi, trend_toplam):
+    def guncelle(self, sirali, btc_kapanis, fiyat, simdi):
         """Yatırılan oran, Bitcoin'in trend ölçüsüdür: piyasa zayıfsa paranın çoğu nakitte kalır."""
         if not self.bekliyor(simdi // GUN):
             return
@@ -130,13 +134,9 @@ class Secici(Defter):
         with self.db:
             self.uygula({c: yukari / len(SURELER) / TUTULAN for c in secilen}, {c: (sira.index(c) + 1,) for c in secilen}, fiyat, simdi)
             self.db.execute("INSERT OR REPLACE INTO secici_karar VALUES(?,?,?)", [simdi // GUN, yukari, json.dumps([[s[0], *(round(x, 4) for x in s[1:])] for s in sirali])])
-            self.db.execute("INSERT OR IGNORE INTO secici_yaris VALUES(1,?,?)", [trend_toplam, fiyat["BTC"]])
 
-    def rapor(self, fiyat, trend_toplam):
-        r, k, y = super().rapor(fiyat), self.db.execute("SELECT * FROM secici_karar ORDER BY gun DESC LIMIT 1").fetchone(), self.db.execute("SELECT * FROM secici_yaris").fetchone()
+    def rapor(self, fiyat):
+        r, k = super().rapor(fiyat), self.db.execute("SELECT * FROM secici_karar ORDER BY gun DESC LIMIT 1").fetchone()
         r["coinler"].sort(key=lambda c: c["sira"])
-        # Üçü de seçicinin başladığı andan ölçülür; sonuç, o anki 1.000 USDT'nin bugünkü karşılığıdır.
-        yaris = y and dict(secici=r["toplam"], trend=trend_toplam and BASLANGIC * trend_toplam / y["trend"],
-                           btc=fiyat.get("BTC") and BASLANGIC * fiyat["BTC"] * (1 - MALIYET) / (y["btc"] * (1 + MALIYET)))
-        return r | dict(olcu=len(SURELER), yukari=k and k["yukari"], evren=EVREN, yaris=yaris,
+        return r | dict(olcu=len(SURELER), yukari=k and k["yukari"], evren=EVREN,
                         sira=[dict(coin=c, getiri=g, oynaklik=o) for c, _, g, o in json.loads(k["sira"])[:10]] if k else [])

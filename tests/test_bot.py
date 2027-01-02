@@ -8,6 +8,7 @@ from tarayici.bot import NO, Bot
 from tarayici.cuzdan import Cuzdan, Red
 from tarayici.karne import Karne
 from tarayici.secici import Secici
+from tarayici.sikisma import Sikisma
 from tarayici.sinyal import MALIYET, Mum
 from tarayici.trend import GUN, SURELER, Trend, durum, kapanislar, olcu
 from tests.test_motor import dolu_motor
@@ -89,7 +90,7 @@ def test_motor_gunde_bir_kez_ve_api(monkeypatch):
             return [[t, 1, 1, 1, 100 + t / GUN, 5] for t in range(since, simdi[0], GUN)][:limit]
 
     async def f():
-        m = dolu_motor(); m.cuzdan = Cuzdan(Karne(":memory:").db); m.trend, m.secici = Trend(m.cuzdan.db), Secici(m.cuzdan.db); m.aktif = ("okx",)
+        m = dolu_motor(); m.cuzdan = Cuzdan(Karne(":memory:").db); m.trend, m.secici, m.sikisma = Trend(m.cuzdan.db), Secici(m.cuzdan.db), Sikisma(m.cuzdan.db); m.aktif = ("okx",)
         m.bot = Bot(m.cuzdan)
         b = m.ex["okx"] = Borsa(); t = m.ticker["okx"]
         await m.trend_adim(); assert b.istek == 0                      # fiyat yok
@@ -102,7 +103,7 @@ def test_motor_gunde_bir_kez_ve_api(monkeypatch):
         async with TestClient(TestServer(uygulama(m, tara=False))) as c:
             j = await (await c.get("/api/bot")).json()
             assert j["coinler"][0]["yukari"] == 9 and j["islem"] == 2 and j["eski"]["acik"][0]["coin"] == "ZEC" and j["sonraki"] == (T0 // GUN + 1) * GUN
-            assert j["secici"]["toplam"] is None and j["secici"]["yaris"] is None and j["secici"]["nakit"] == 1000
+            assert j["secici"]["toplam"] is None and j["sikisma"]["karar"] is None and j["yaris"] is None and j["secici"]["nakit"] == 1000
             assert (await c.post("/api/bot")).status == 405
     asyncio.run(f())
 

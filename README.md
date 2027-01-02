@@ -64,13 +64,16 @@ Karttaki "Sanal al", 1.000 sanal USDT ile kendi seçimini denemeni sağlar; bors
 Cüzdan, tarayıcının ürettiği gizli kodla tanınır ve `karne.db` içinde durur (`tarayici/cuzdan.py`).
 
 ## Sanal botlar
-İki bot yarışır; her birinin 1.000 sanal USDT'si vardır ve borsaya emir göndermezler.
+Üç bot yarışır; her birinin 1.000 sanal USDT'si vardır ve borsaya emir göndermezler.
 
 **Trend botu** 1.000 sanal USDT'yi günde bir kez Bitcoin, Ethereum ve nakit arasında böler (`tarayici/trend.py`): 9 trend ölçüsünün kaçı yukarıysa payı o kadardır.
 Sonuç, aynı anda Bitcoin alıp beklemekle karşılaştırılır. Borsaya emir gitmez. Kuralın geçmiş sınavı ve sınırları: `docs/trend-arastirmasi.md`.
 
 **Seçici bot** her gün Binance'te en çok işlem gören 50 coini öğrenilmiş bir modelle sıralar, 5'ini tutar; Bitcoin ve Ethereum almaz (`tarayici/secici.py`).
 Geçmiş sınavını geçemedi (+%3), yalnız denemek için yarışıyor: `docs/ogrenen-model-arastirmasi.md`.
+
+**Sıkışma botu** aynı 50 coinden, uzun süre dar aralıkta kalıp artan hacimle yukarı kırılanı alır ve yükselen stopla çıkar; Bitcoin ve Ethereum almaz (`tarayici/sikisma.py`).
+Geçmiş sınavı +%15, Bitcoin alıp beklemenin altında: `docs/fikir-defteri.md` (F-14).
 
 Kırılım sinyallerini alan ilk bot 1 Ocak 2027'de durduruldu; sonucu panelde durur (`tarayici/bot.py`).
 
