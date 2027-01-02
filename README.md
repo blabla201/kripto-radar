@@ -63,9 +63,15 @@ R, işlemde riske atılan tutardır. Günlük dışında kural para kaybettirmi�
 Karttaki "Sanal al", 1.000 sanal USDT ile kendi seçimini denemeni sağlar; borsaya emir gitmez. Stop ve Hedef 1 yaklaşık 2 dakikada bir denetlenir.
 Cüzdan, tarayıcının ürettiği gizli kodla tanınır ve `karne.db` içinde durur (`tarayici/cuzdan.py`).
 
-## Sanal bot
-Bot 1.000 sanal USDT'yi günde bir kez Bitcoin, Ethereum ve nakit arasında böler (`tarayici/trend.py`): 9 trend ölçüsünün kaçı yukarıysa payı o kadardır.
+## Sanal botlar
+İki bot yarışır; her birinin 1.000 sanal USDT'si vardır ve borsaya emir göndermezler.
+
+**Trend botu** 1.000 sanal USDT'yi günde bir kez Bitcoin, Ethereum ve nakit arasında böler (`tarayici/trend.py`): 9 trend ölçüsünün kaçı yukarıysa payı o kadardır.
 Sonuç, aynı anda Bitcoin alıp beklemekle karşılaştırılır. Borsaya emir gitmez. Kuralın geçmiş sınavı ve sınırları: `docs/trend-arastirmasi.md`.
+
+**Seçici bot** her gün Binance'te en çok işlem gören 50 coini öğrenilmiş bir modelle sıralar, 5'ini tutar; Bitcoin ve Ethereum almaz (`tarayici/secici.py`).
+Geçmiş sınavını geçemedi (+%3), yalnız denemek için yarışıyor: `docs/ogrenen-model-arastirmasi.md`.
+
 Kırılım sinyallerini alan ilk bot 1 Ocak 2027'de durduruldu; sonucu panelde durur (`tarayici/bot.py`).
 
 ## Deneysel sinyaller

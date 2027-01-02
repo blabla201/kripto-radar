@@ -10,7 +10,7 @@ import aiohttp
 import ccxt
 import ccxt.async_support as ccxta
 
-from . import bot as sanal_bot, haber, trend
+from . import bot as sanal_bot, haber, secici, trend
 from .cuzdan import Red
 from .karne import dilim_sec
 from .sekil import yorumla
@@ -180,6 +180,7 @@ class Motor:
         self.borsalar, self.karne, self.cuzdan = borsalar, karne, cuzdan
         self.bot = cuzdan and sanal_bot.Bot(cuzdan)
         self.trend, self._trend_sira = cuzdan and trend.Trend(cuzdan.db), 0
+        self.secici = cuzdan and secici.Secici(cuzdan.db)
         self.ex, self.ticker, self.hata, self.zaman = {}, {}, {}, {}
         self.haberler, self.haber_hata = [], []
         self.adlar, self.kategori = {}, {}  # {borsa: {coin: tam ad}}, {borsa: {coin: [kategori]}}
@@ -196,7 +197,7 @@ class Motor:
 
     async def calis(self):
         try:
-            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._tahtalar(), self._haberler(), self._karne())
+            await asyncio.gather(*(self._fiyatlar(b) for b in self.borsalar), *(self._mumlar(b) for b in self.borsalar), self._tahtalar(), self._haberler(), self._karne(), self._secici())
         finally:
             await asyncio.gather(*(e.close() for e in self.ex.values()), return_exceptions=True)
 
@@ -348,6 +349,7 @@ class Motor:
                         await self.acik_sinyalleri_izle(self.cuzdan)
                     if self.trend:
                         self.trend.gun_yaz(self.trend_fiyat(), ms())
+                        self.secici.gun_yaz(self.secici_fiyat(), ms())
             except Exception:  # karne arızası taramayı durdurmasın
                 log.exception("karne güncellenemedi")
 
@@ -436,6 +438,60 @@ class Motor:
             if k := trend.kapanislar(duzenle(ham, "1d", simdi), gun):
                 return k
         return None
+
+    # --- seçici bot ---
+
+    def secici_fiyat(self, veri=None):
+        """Model Binance verisiyle çalışır, fiyat da önce oradan alınır. Coin oradan kalktıysa sırayla diğer borsalar, sonra son günlük kapanış."""
+        out = {c: next((f for b in ("binance", *self.borsalar) if (f := self.fiyat(b, c + "/USDT"))), None) for c in {"BTC", *self.secici.coinler(), *(veri or ())}}
+        return {c: f or (veri[c][-1][4] if veri and veri.get(c) else None) for c, f in out.items()}
+
+    async def _secici(self):
+        while self.secici:
+            await asyncio.sleep(15)
+            try:
+                if not await self.secici_adim():
+                    await asyncio.sleep(300)
+            except Exception:  # bot arızası taramayı durdurmasın
+                log.exception("seçici bot güncellenemedi")
+                await asyncio.sleep(300)
+
+    async def secici_adim(self):
+        """Günde bir kez, trend botundan sonra. Veri eksikse False döner, sonra yeniden denenir."""
+        simdi = ms()
+        gun = simdi // TF["1d"]
+        if simdi % TF["1d"] < 120_000 or not self.secici.bekliyor(gun) or self.trend.bekliyor(gun) or "binance" not in self.aktif:
+            return True
+        hacim = {p.coin: self.ticker["binance"][p.coin + "/USDT"]["hacim"] for p in self.pazarlar
+                 if "binance" in (p.borsa, *p.diger) and p.coin + "/USDT" in self.ticker["binance"]}
+        adaylar = [c for c in sorted(hacim, key=hacim.get, reverse=True) if c not in secici.HARIC][:secici.ADAY]
+        adaylar += [c for c in self.secici.coinler() if c not in adaylar]
+        veri = {}
+        for i in range(0, len(adaylar), 10):
+            veri.update(zip(adaylar[i:i + 10], await asyncio.gather(*(self._binance_gunluk(c, gun) for c in adaylar[i:i + 10]))))
+        eksik = [c for c, m in veri.items() if m is None]
+        veri = {c: m for c, m in veri.items() if m}
+        sirali = await asyncio.to_thread(secici.sirala, veri, gun) if len(eksik) <= 5 else None
+        fiyat, deger = self.secici_fiyat(veri), self.trend.degerler(self.trend_fiyat())
+        if not sirali or not deger or any(not fiyat.get(c) for c in ("BTC", *self.secici.coinler())):
+            log.warning("seçici bot: veri eksik (%d coin), yeniden denenecek", len(eksik))
+            return False
+        self.secici.guncelle(sirali, [m[4] for m in veri["BTC"]], fiyat, simdi, deger[0])
+        return True
+
+    async def _binance_gunluk(self, coin, gun):
+        """Coinin bütün günlük geçmişi: (ts, açılış, yüksek, düşük, kapanış, USDT hacmi). Alınamazsa None."""
+        out, son = [], gun * TF["1d"] - 1
+        try:
+            while True:
+                r = await self.ex["binance"].publicGetKlines({"symbol": coin + "USDT", "interval": "1d", "endTime": son, "limit": 1000})
+                out = [(int(x[0]), *map(float, x[1:5]), float(x[7])) for x in r] + out
+                if len(r) < 1000:
+                    return out
+                son = int(r[0][0]) - 1
+        except Exception as e:
+            log.debug("seçici bot %s: %s", coin, e)
+            return None
 
     # --- panel için okuma ---
 
