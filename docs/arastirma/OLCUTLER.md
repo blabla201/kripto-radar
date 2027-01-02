@@ -47,3 +47,20 @@ SINAV 2024-01..2026-11:
  Hicbiri saglanmazsa konmaz. Bu donem B2 icin bozuk veriyle bir kez goruldu; kullaniciya soylenir. Bundan sonra bu donemde yeni deneme yok.
 
 Sinavdan ONCE: secilen surum F + ust ceyrek (portfoy Sharpe 0,70).
+# Kullanicinin gonderdigi malzemedeki stratejiler (2 Ocak 2027). Sonuclar gorulmeden yazildi; ayar aranmaz, her fikir kaynaktaki kuralla bir kez denenir.
+Veri: gunluk Binance, kaldirilanlar dahil, her gun onceki 30 gunun hacmine gore ilk 50 coin. Karar kapanista, alim ertesi acilista, stop gun ici. Maliyet her yonde %0,15. Yalniz spot, kaldirac ve aciga satis yok.
+V  (video) ADX14>25 ve EMA50>EMA200: son 10 gunde EMA50'ye geri cekilme (dip <= EMA50*1,02), RSI14'un 30'u yukari kesmesi ve MACD yukari kesisimi tamamlaninca al; cikis: yarisi 1,5R, kalan 3xATR izleyen stop ya da EMA20 alti kapanis. ADX<20: RSI14<30 iken al, RSI14>70'te sat. Stop min(10 gunun dibi, giris-2,5 ATR). Risk %1, islem en cok paranin %30'u.
+   V1 yalniz BTC (videodaki gibi), V50 ilk 50 coin.
+S  (slayt) kapanis>SMA200, kapanis>SMA20, RSI14<70 al; kapanis<SMA20 sat; stop 2,5 ATR; risk %1, islem en cok %5. S1 yalniz BTC (islem siniri %100), S50 ilk 50.
+M  (istem) 30 gunluk en guclu 3 coin, haftada bir yenilenir.
+K  (istem) 55 gunun zirvesini kirinca al, 3xATR izleyen stop, risk %1, en cok %20.
+B  (istem) sikisma: Bollinger genisligi son 120 gunun en dar %10'unda iken (son 5 gun) ust bant kirilimi, hacim > 1,5x 20 gun ort.; 3xATR izleyen stop.
+L  (istem) tasfiye fitili, 4 saatlik mum: dip, acilistan en az 3 ATR asagida, hacim 42 mum ort. 3 katindan cok, kapanis mumun alt yarisinin ustunde; ertesi acilista al, stop fitilin dibi, 6 mum sonra sat.
+F  (istem) fonlama: 7 gunluk ortalama fonlamasi en dusuk (en negatif) 5 coin, haftada bir yenilenir; para Bitcoin trend oraninda yatirilir. (Aciga satis olmadigindan yuksek fonlama yalniz "alma" demektir.)
+Denenmeyenler: acik pozisyon farki (gecmisi yalniz gunluk dosyalarda), borsalar arasi fark ve takvim olaylari (gunluk veriyle olculemez).
+7 ELEME (istemdeki tablo), 2024-01..2026-11: 1 gerekce yazili; 2 cift maliyetle net>0; 3 hem 2021-2023 hem 2024-2026 net>0; 4 komsu ayarlarin (ana sureler x0,75 ve x1,25) ikisi de net>0;
+ 5 sans: islemlerin sirasi karistirilinca en kotu %5'te dusus < %35; 6 net getiri BTC al-bekle'den yuksek ve ayni cikisli rastgele girislerin %95'inden iyi; 7 en az 100 islem (V1, S1 icin 50).
+Yedisini de gecen canli yarisa aday olur. Bu donem daha once goruldu; gecen cikarsa bile tek temiz kanit canli yaristir.
+ZARAR SINIRI (slayt): canlidaki trend kuralina "zirveden %10 duserse 30 gun nakitte bekle" eklenirse 2021-2026 sonucu ne olur? Yalniz bilgi icin.
+
+Duzeltme (sonuclar goruldukten sonra): 5. elemenin kodunda pay ve payda farkli karistirmalardan geliyordu; tek karistirmaya cevrildi. Olcut degismedi.
